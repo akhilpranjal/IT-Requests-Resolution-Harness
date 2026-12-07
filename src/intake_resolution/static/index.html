@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Intake to Resolution</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --shadow: 0 1px 2px rgba(17, 24, 39, .05), 0 8px 24px rgba(17, 24, 39, .04);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1, h2, h3, h4, p { margin: 0; }
+    h1 { font-size: 18px; letter-spacing: -.02em; }
+    h2 { font-size: 20px; letter-spacing: -.02em; }
+    h3 { font-size: 15px; }
+    h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 14px 24px;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      width: 38px; height: 38px; border-radius: 11px;
+      display: grid; place-items: center;
+      background: var(--ink); color: #fff;
+      font-weight: 700; font-size: 13px; letter-spacing: -.04em;
+    }
+    .brand p { color: var(--muted); font-size: 12px; }
+    .topbar-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .role-select { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    select, input, textarea {
+      font: inherit; color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 11px;
+      outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+    textarea { resize: vertical; min-height: 120px; width: 100%; }
+    .tabs {
+      display: flex; gap: 6px; padding: 14px 24px 0;
+      max-width: 1320px; margin: 0 auto; width: 100%;
+      flex-wrap: wrap;
+    }
+    .tab {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 8px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .tab:hover { background: #fff; color: var(--ink); }
+    .tab.active { background: #fff; border-color: var(--line); color: var(--ink); box-shadow: var(--shadow); }
+    main { max-width: 1320px; margin: 0 auto; padding: 18px 24px 56px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid { display: grid; gap: 18px; }
+    .workbench { grid-template-columns: minmax(320px, .9fr) minmax(0, 1.45fr); align-items: start; }
+    .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .two-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 20px;
+    }
+    .card + .card { margin-top: 18px; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .card-head p { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .stack { display: grid; gap: 10px; }
+    .divider { height: 1px; background: var(--line); margin: 14px 0; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: 1px solid var(--line); background: #fff; color: var(--ink);
+      border-radius: 9px; padding: 9px 13px; font-weight: 600; font-size: 13px;
+      cursor: pointer; transition: .15s ease;
+    }
+    .btn:hover { border-color: #cbd5e1; transform: translateY(-1px); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn.primary:hover { background: #1d4ed8; }
+    .btn.success { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn.ghost { background: transparent; }
+    .btn.sm { padding: 6px 10px; font-size: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 999px; padding: 3px 9px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .badge.neutral { background: #f3f4f6; color: #374151; border-color: #e5e7eb; }
+    .badge.blue { background: var(--blue-soft); color: #1d4ed8; border-color: #bfdbfe; }
+    .badge.green { background: var(--green-soft); color: #047857; border-color: #a7f3d0; }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); border-color: #fde68a; }
+    .badge.red { background: var(--red-soft); color: var(--red); border-color: #fecaca; }
+    .badge.purple { background: var(--purple-soft); color: var(--purple); border-color: #ddd6fe; }
+    .badge.critical { background: #450a0a; color: #fecaca; border-color: #7f1d1d; }
+    .sample {
+      text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px;
+      padding: 10px 11px; cursor: pointer; font-size: 12.5px; color: var(--ink);
+    }
+    .sample:hover { border-color: var(--blue); background: var(--blue-soft); }
+    .sample strong { display: block; font-size: 12.5px; margin-bottom: 2px; }
+    .sample span { color: var(--muted); font-size: 11.5px; }
+    .field { display: grid; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 700; color: #374151; }
+    .hint { color: var(--muted); font-size: 11.5px; }
+    .empty {
+      border: 1px dashed #cbd5e1; border-radius: 12px; padding: 28px 18px;
+      text-align: center; color: var(--muted); background: #fbfcfd;
+    }
+    .timeline { position: relative; display: grid; gap: 14px; }
+    .stage { position: relative; padding-left: 28px; }
+    .stage::before {
+      content: ""; position: absolute; left: 7px; top: 5px; width: 10px; height: 10px;
+      border-radius: 50%; background: #cbd5e1; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1;
+    }
+    .stage::after {
+      content: ""; position: absolute; left: 12px; top: 17px; bottom: -16px; width: 1px; background: var(--line);
+    }
+    .stage:last-child::after { display: none; }
+    .stage.done::before { background: var(--green); box-shadow: 0 0 0 1px var(--green); }
+    .stage.active::before { background: var(--purple); box-shadow: 0 0 0 1px var(--purple); }
+    .stage.fail::before { background: var(--red); box-shadow: 0 0 0 1px var(--red); }
+    .stage-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .stage-head h4 { color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 13px; }
+    .stage-body { margin-top: 6px; }
+    .kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+    .kv div { min-width: 0; }
+    .kv dt { color: var(--muted); font-size: 11px; }
+    .kv dd { margin: 0; font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .approval {
+      border: 1px solid #ddd6fe; background: linear-gradient(180deg, #faf8ff, #fff);
+      border-radius: 12px; padding: 16px; margin-top: 10px;
+    }
+    .approval h3 { color: var(--purple); margin-bottom: 4px; }
+    .approval .decision-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+    .decision {
+      border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 8px 12px;
+      font-weight: 700; font-size: 12.5px; cursor: pointer;
+    }
+    .decision.active { border-color: var(--purple); background: var(--purple-soft); color: var(--purple); }
+    .banner { border-radius: 10px; padding: 10px 12px; font-size: 12.5px; border: 1px solid; }
+    .banner.ok { background: var(--green-soft); border-color: #a7f3d0; color: #047857; }
+    .banner.warn { background: var(--amber-soft); border-color: #fde68a; color: var(--amber); }
+    .banner.bad { background: var(--red-soft); border-color: #fecaca; color: var(--red); }
+    .banner.info { background: var(--blue-soft); border-color: #bfdbfe; color: #1d4ed8; }
+    .metric-card { padding: 16px; }
+    .metric-card .label { color: var(--muted); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .metric-card .value { font-size: 27px; font-weight: 800; letter-spacing: -.03em; margin-top: 4px; }
+    .metric-card .sub { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+    .bar-row { display: grid; grid-template-columns: 90px minmax(0,1fr) 52px; gap: 10px; align-items: center; margin: 9px 0; }
+    .bar-label { color: var(--muted); font-size: 12px; text-align: right; }
+    .bar-track { height: 8px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #60a5fa, #2563eb); border-radius: 999px; }
+    .bar-value { font-size: 12px; font-weight: 700; text-align: right; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 12.5px; vertical-align: top; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+    tr:last-child td { border-bottom: 0; }
+    td.num, th.num { text-align: right; }
+    .check { color: var(--green); font-weight: 800; }
+    .cross { color: #cbd5e1; font-weight: 800; }
+    .request-row { cursor: pointer; }
+    .request-row:hover td { background: #f8fafc; }
+    .request-row.selected td { background: var(--blue-soft); }
+    .audit-event { display: grid; grid-template-columns: 18px minmax(0,1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .audit-event:last-child { border-bottom: 0; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; margin-top: 5px; }
+    .dot.green { background: var(--green); }
+    .dot.blue { background: var(--blue); }
+    .dot.purple { background: var(--purple); }
+    .dot.red { background: var(--red); }
+    .dot.amber { background: var(--amber); }
+    details { margin-top: 6px; }
+    summary { cursor: pointer; color: var(--muted); font-size: 11.5px; }
+    pre {
+      margin: 8px 0 0; padding: 10px; background: #0f172a; color: #e2e8f0;
+      border-radius: 9px; overflow: auto; font-family: var(--mono); font-size: 11.5px;
+      max-height: 320px;
+    }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 50;
+      max-width: 420px; padding: 12px 14px; border-radius: 10px;
+      background: #111827; color: #fff; font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.2);
+      opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { background: var(--red); }
+    .spinner {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+      animation: spin .7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .nowrap { white-space: nowrap; }
+    @media (max-width: 1050px) {
+      .workbench, .two-col { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    @media (max-width: 620px) {
+      .topbar { padding: 12px 14px; align-items: flex-start; flex-direction: column; }
+      main { padding: 14px; }
+      .tabs { padding: 12px 14px 0; }
+      .metrics-grid { grid-template-columns: 1fr; }
+      .kv { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">I→R</div>
+      <div>
+        <h1>Intake to Resolution</h1>
+        <p>Verified, human-in-the-loop agent workflow</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="provider-badge" class="badge neutral">mock</span>
+      <label class="role-select" for="role-select">Acting as
+        <select id="role-select" onchange="setRole(this.value)">
+          <option value="employee">Employee</option>
+          <option value="reviewer">Reviewer</option>
+          <option value="admin">Admin</option>
+        </select>
+      </label>
+      <a class="link small" href="/docs" target="_blank" rel="noreferrer">API docs</a>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab active" data-tab="workbench" onclick="showTab('workbench')">Workbench</button>
+    <button class="tab" data-tab="metrics" onclick="showTab('metrics')">Metrics</button>
+    <button class="tab" data-tab="audit" onclick="showTab('audit')">Audit</button>
+    <button class="tab" data-tab="permissions" onclick="showTab('permissions')">Permissions</button>
+  </nav>
+
+  <main>
+    <section id="tab-workbench" class="tab-panel active">
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-head" style="margin-bottom:8px">
+          <div>
+            <h2>One request, seven checkpoints</h2>
+            <p>The model extracts fields and proposes an action. Code enforces policy, permissions, approval and audit.</p>
+          </div>
+          <span class="badge blue">human-in-the-loop</span>
+        </div>
+        <div class="row small muted">
+          <span>1. Intake</span><span>→</span><span>2. Extract</span><span>→</span><span>3. Policy</span>
+          <span>→</span><span>4. Propose</span><span>→</span><span>5. Verify</span><span>→</span>
+          <span>6. Approve</span><span>→</span><span>7. Execute</span>
+        </div>
+      </div>
+
+      <div class="grid workbench">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Submit an intake request</h3>
+                <p>Pick a sample or write your own.</p>
+              </div>
+              <span class="badge neutral" id="role-hint">employee</span>
+            </div>
+            <div class="stack">
+              <div class="field">
+                <label for="email">Requester email</label>
+                <input id="email" type="email" value="maya@northstar.example" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="request-text">Request</label>
+                <textarea id="request-text" placeholder="Describe the issue or request...">My office chair is broken. Can I get a new one? No rush.</textarea>
+              </div>
+              <div class="row">
+                <button class="btn primary" id="submit-btn" onclick="submitRequest()">Run workflow</button>
+                <span class="hint" id="submit-hint">The mock provider is deterministic and needs no API key.</span>
+              </div>
+              <div class="divider"></div>
+              <div>
+                <h4 style="margin-bottom:8px">Samples</h4>
+                <div id="samples" class="stack"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <h4>What the harness guarantees</h4>
+            <div class="stack small" style="margin-top:10px">
+              <div><strong>Verification:</strong> the proposed action must be in the policy's allowed set.</div>
+              <div><strong>Permissions:</strong> tools check the role that approved the action.</div>
+              <div><strong>Approval:</strong> a LangGraph interrupt pauses for reviewer/admin decisions.</div>
+              <div><strong>Audit:</strong> every step is hash-chained and verifiable.</div>
+              <div><strong>Evals:</strong> failures can become permanent regression cases.</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" id="pipeline-card">
+            <div class="card-head">
+              <div>
+                <h3>Workflow run</h3>
+                <p id="run-subtitle">Submit a request to see each checkpoint.</p>
+              </div>
+              <span id="run-status" class="badge neutral">idle</span>
+            </div>
+            <div id="pipeline">
+              <div class="empty">
+                <strong>No run yet.</strong>
+                <div class="small" style="margin-top:4px">The pipeline will show extraction, policy, verification, approval and the final resolution.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-metrics" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Eval report</h2>
+            <p id="report-meta">Loading the latest report...</p>
+          </div>
+          <div class="row">
+            <label class="small muted" style="display:flex;align-items:center;gap:6px">
+              <input id="promote-failures" type="checkbox" style="width:auto">
+              Promote failures
+            </label>
+            <button class="btn primary" id="run-evals-btn" onclick="runEvals()">Run evals</button>
+          </div>
+        </div>
+        <div id="metrics-body">
+          <div class="empty">Loading...</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-audit" class="tab-panel">
+      <div class="grid two-col">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Recent requests</h2>
+                <p>Derived from the append-only audit log.</p>
+              </div>
+              <button class="btn sm" onclick="loadRequests()">Refresh</button>
+            </div>
+            <div id="requests-list"><div class="empty">Loading...</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Audit trail</h2>
+                <p id="audit-subtitle">Select a request or verify the chain.</p>
+              </div>
+              <button class="btn sm" onclick="verifyAudit()">Verify chain</button>
+            </div>
+            <div id="audit-verify"></div>
+            <div id="audit-events"><div class="empty">No request selected.</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-permissions" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Role and tool permissions</h2>
+            <p>The model never calls a tool directly. The graph executes as the approving role, and the registry enforces access.</p>
+          </div>
+          <span class="badge purple">least privilege</span>
+        </div>
+        <div id="permissions-body"><div class="empty">Loading...</div></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      role: "employee",
+      samples: [],
+      current: null,
+      report: null,
+      tools: null,
+      selectedRequest: null,
+      decision: "approve",
+      loadingEvals: false,
+      loaded: { metrics: false, audit: false, permissions: false }
+    };
+
+    const ROLE_RANK = { employee: 0, reviewer: 1, admin: 2 };
+
+    function el(id) { return document.getElementById(id); }
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+    function pct(value) {
+      if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+      return `${Math.round(Number(value) * 1000) / 10}%`;
+    }
+    function money(value) {
+      const n = Number(value || 0);
+      if (n === 0) return "$0";
+      return `$${n.toFixed(6)}`;
+    }
+    function badge(text, kind = "neutral") {
+      return `<span class="badge ${kind}">${esc(text)}</span>`;
+    }
+    function riskKind(risk) {
+      return ({ low: "green", medium: "amber", high: "red", critical: "critical" })[risk] || "neutral";
+    }
+    function statusKind(status) {
+      return ({
+        resolved: "green", pending: "amber", pending_approval: "purple",
+        rejected: "red", error: "red", approved: "green", idle: "neutral"
+      })[status] || "neutral";
+    }
+    function roleLabel(role) {
+      return ({ employee: "Employee", reviewer: "Reviewer", admin: "Admin", system: "System" })[role] || role;
+    }
+    function toast(message, isError = false) {
+      const node = el("toast");
+      node.textContent = message;
+      node.classList.toggle("error", isError);
+      node.classList.add("show");
+      clearTimeout(node._timer);
+      node._timer = setTimeout(() => node.classList.remove("show"), 4200);
+    }
+    async function api(path, options = {}) {
+      const headers = { "X-Role": state.role, ...(options.headers || {}) };
+      if (options.body) headers["Content-Type"] = "application/json";
+      const response = await fetch(path, { ...options, headers });
+      const text = await response.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { detail: text }; }
+      if (!response.ok) {
+        const detail = data.detail;
+        throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail || response.statusText));
+      }
+      return data;
+    }
+
+    function showTab(name) {
+      document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === name));
+      el(`tab-${name}`).classList.add("active");
+      if (name === "metrics" && !state.loaded.metrics) loadReport();
+      if (name === "audit" && !state.loaded.audit) loadRequests();
+      if (name === "permissions" && !state.loaded.permissions) loadTools();
+    }
+
+    function setRole(role) {
+      state.role = role;
+      el("role-hint").textContent = role;
+      el("run-evals-btn").disabled = role !== "admin" || state.loadingEvals;
+      el("run-evals-btn").title = role === "admin" ? "" : "Switch to Admin to run evals.";
+      if (state.current) renderPipeline(state.current);
+      toast(`Acting as ${roleLabel(role)}.`);
+    }
+
+    async function loadSamples() {
+      try {
+        const data = await api("/demo/samples");
+        state.samples = data.samples || [];
+        el("samples").innerHTML = state.samples.map((sample, index) => `
+          <button class="sample" type="button" onclick="useSample(${index})">
+            <strong>${esc(sample.label)}</strong>
+            <span>${esc(sample.text)}</span>
+          </button>
+        `).join("");
+      } catch (error) {
+        el("samples").innerHTML = `<div class="banner bad">${esc(error.message)}</div>`;
+      }
+    }
+
+    function useSample(index) {
+      const sample = state.samples[index];
+      if (!sample) return;
+      el("email").value = sample.requester_email;
+      el("request-text").value = sample.text;
+      toast(sample.why || "Sample loaded.");
+    }
+
+    async function submitRequest() {
+      const email = el("email").value.trim();
+      const text = el("request-text").value.trim();
+      if (!email || !email.includes("@")) return toast("Enter a valid requester email.", true);
+      if (!text) return toast("Enter a request.", true);
+      const button = el("submit-btn");
+      button.disabled = true;
+      button.innerHTML = `<span class="spinner"></span> Running`;
+      el("run-status").className = "badge blue";
+      el("run-status").textContent = "running";
+      try {
+        const outcome = await api("/requests", {
+          method: "POST",
+          body: JSON.stringify({ requester_email: email, text })
+        });
+        state.current = outcome;
+        state.decision = "approve";
+        renderPipeline(outcome);
+        if (outcome.status === "pending_approval") {
+          toast("Workflow paused for human approval.");
+        } else {
+          toast(`Workflow finished: ${outcome.status}.`);
+        }
+      } catch (error) {
+        toast(error.message, true);
+        el("run-status").className = "badge red";
+        el("run-status").textContent = "error";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Run workflow";
+      }
+    }
+
+    function stage(name, status, body) {
+      return `<div class="stage ${status}">
+        <div class="stage-head"><h4>${esc(name)}</h4></div>
+        <div class="stage-body">${body}</div>
+      </div>`;
+    }
+
+    function renderPipeline(outcome) {
+      const data = outcome.state || {};
+      const interrupt = outcome.interrupt || null;
+      const extraction = data.extraction || (interrupt && interrupt.extraction);
+      const policy = data.policy || (interrupt && interrupt.policy);
+      const proposal = data.proposal || (interrupt && interrupt.proposal);
+      const verification = data.verification || (interrupt && interrupt.verification);
+      const approval = data.approval;
+      const resolution = data.resolution;
+      const status = outcome.status;
+      el("run-status").className = `badge ${statusKind(status)}`;
+      el("run-status").textContent = status.replaceAll("_", " ");
+      el("run-subtitle").textContent = `${outcome.request_id} · ${status.replaceAll("_", " ")}`;
+
+      const stages = [];
+      stages.push(stage("1. Intake", "done", `
+        <div class="kv">
+          <div><dt>Requester</dt><dd>${esc(data.requester_email || (interrupt && interrupt.requester) || "")}</dd></div>
+          <div><dt>Request</dt><dd>${esc((data.request_text || (interrupt && interrupt.request_text) || "").slice(0, 160))}</dd></div>
+        </div>
+      `));
+
+      if (extraction) {
+        stages.push(stage("2. Extraction", "done", `
+          <div class="row" style="margin-bottom:8px">
+            ${badge(extraction.category, "blue")}
+            ${badge(extraction.priority + " priority", riskKind(extraction.priority))}
+            ${badge("confidence " + pct(extraction.confidence), "neutral")}
+          </div>
+          <div class="kv">
+            <div><dt>Item</dt><dd>${esc(extraction.item || "—")}</dd></div>
+            <div><dt>Application</dt><dd>${esc(extraction.application || "—")}</dd></div>
+            <div><dt>Asset</dt><dd>${esc(extraction.asset_id || "—")}</dd></div>
+            <div><dt>Summary</dt><dd>${esc(extraction.summary)}</dd></div>
+          </div>
+        `));
+      }
+
+      if (policy) {
+        stages.push(stage("3. Policy (code)", "done", `
+          <div class="row" style="margin-bottom:8px">
+            ${badge("route " + policy.route, "blue")}
+            ${badge("risk " + policy.risk, riskKind(policy.risk))}
+            ${badge(policy.approver_role ? "approver " + policy.approver_role : "auto-approved", policy.approver_role ? "purple" : "green")}
+          </div>
+          <div class="small muted">Allowed actions</div>
+          <div class="row" style="margin-top:4px">${(policy.allowed_actions || []).map((a) => badge(a, "neutral")).join("")}</div>
+          <div class="small muted" style="margin-top:8px">${(policy.reasons || []).map(esc).join(" ")}</div>
+        `));
+      }
+
+      if (proposal) {
+        stages.push(stage("4. Proposal (model)", "done", `
+          <div class="row" style="margin-bottom:6px">
+            ${badge(proposal.action, "blue")}
+            ${badge("confidence " + pct(proposal.confidence), "neutral")}
+          </div>
+          <div class="small">${esc(proposal.rationale)}</div>
+        `));
+      }
+
+      if (verification) {
+        const accepted = verification.accepted && !(verification.overrides || []).length;
+        stages.push(stage("5. Verification (code)", accepted ? "done" : "fail", `
+          <div class="row" style="margin-bottom:6px">
+            ${badge(accepted ? "proposal accepted" : "policy override", accepted ? "green" : "amber")}
+            ${badge("final " + verification.final_action, "blue")}
+            ${verification.requires_human ? badge("human required", "purple") : badge("auto-approved", "green")}
+          </div>
+          ${(verification.overrides || []).length ? `<ul class="small" style="margin:4px 0 0 18px;padding:0">${verification.overrides.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>` : ""}
+          ${(verification.reasons || []).length ? `<div class="small muted" style="margin-top:4px">${verification.reasons.map(esc).join(" ")}</div>` : ""}
+        `));
+      }
+
+      if (interrupt) {
+        stages.push(stage("6. Approval (human)", "active", renderApproval(interrupt)));
+      } else if (approval) {
+        stages.push(stage("6. Approval (human)", "done", `
+          <div class="row">
+            ${badge(approval.auto ? "auto-approved by policy" : approval.decision, approval.auto ? "green" : "purple")}
+            ${badge(roleLabel(approval.role), "neutral")}
+            ${approval.note ? `<span class="small muted">${esc(approval.note)}</span>` : ""}
+          </div>
+        `));
+      }
+
+      if (resolution) {
+        stages.push(stage("7. Execution + resolution", resolution.status === "error" ? "fail" : "done", `
+          <div class="row" style="margin-bottom:8px">
+            ${badge(resolution.status, statusKind(resolution.status))}
+            ${badge(resolution.action, "blue")}
+            ${badge("route " + resolution.route, "neutral")}
+          </div>
+          <div class="small">${esc(resolution.message)}</div>
+          ${resolution.ticket_id ? `<div class="small muted" style="margin-top:4px">Ticket: <span class="mono">${esc(resolution.ticket_id)}</span></div>` : ""}
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm" type="button" onclick="openAudit('${esc(outcome.request_id)}')">View audit trail</button>
+          </div>
+        `));
+      }
+
+      el("pipeline").innerHTML = `<div class="timeline">${stages.join("")}</div>`;
+    }
+
+    function renderApproval(payload) {
+      const required = payload.required_role;
+      const canApprove = ROLE_RANK[state.role] >= (ROLE_RANK[required] ?? 1);
+      const allowed = payload.allowed_actions || [];
+      return `
+        <div class="approval">
+          <h3>Human approval required</h3>
+          <div class="small muted">Policy requires ${badge(required || "reviewer", "purple")}. You are acting as ${badge(state.role, canApprove ? "green" : "amber")}.</div>
+          ${canApprove ? "" : `<div class="banner warn" style="margin-top:10px">Switch the role selector to <strong>${esc(roleLabel(required))}</strong> to approve this request.</div>`}
+          <div class="decision-row">
+            <button class="decision ${state.decision === "approve" ? "active" : ""}" type="button" onclick="selectDecision('approve')">Approve</button>
+            <button class="decision ${state.decision === "edit" ? "active" : ""}" type="button" onclick="selectDecision('edit')">Edit action</button>
+            <button class="decision ${state.decision === "reject" ? "active" : ""}" type="button" onclick="selectDecision('reject')">Reject</button>
+          </div>
+          ${state.decision === "edit" ? `
+            <div class="field" style="margin-bottom:10px">
+              <label for="edit-action">Allowed action</label>
+              <select id="edit-action">${allowed.map((action) => `<option value="${esc(action)}" ${action === payload.final_action ? "selected" : ""}>${esc(action)}</option>`).join("")}</select>
+            </div>` : ""}
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+            <div class="field">
+              <label for="reviewer-name">Reviewer name</label>
+              <input id="reviewer-name" value="${esc(state.role)}" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="approval-note">Note (optional)</label>
+              <input id="approval-note" placeholder="Reason for the decision" autocomplete="off">
+            </div>
+          </div>
+          <button class="btn ${state.decision === "reject" ? "danger" : "success"}" type="button" onclick="decide()" ${canApprove ? "" : "disabled"}>
+            Submit ${state.decision === "edit" ? "edited action" : state.decision}
+          </button>
+        </div>
+      `;
+    }
+
+    function selectDecision(decision) {
+      state.decision = decision;
+      if (state.current) renderPipeline(state.current);
+    }
+
+    async function decide() {
+      if (!state.current || !state.current.interrupt) return;
+      const requestId = state.current.request_id;
+      const note = el("approval-note") ? el("approval-note").value.trim() : "";
+      const reviewer = el("reviewer-name") ? el("reviewer-name").value.trim() : state.role;
+      const body = { decision: state.decision, note: note || null, reviewer: reviewer || state.role };
+      if (state.decision === "edit") {
+        const select = el("edit-action");
+        if (!select) return toast("Choose an action.", true);
+        body.action = select.value;
+      }
+      try {
+        const outcome = await api(`/requests/${encodeURIComponent(requestId)}/approval`, {
+          method: "POST",
+          body: JSON.stringify(body)
+        });
+        state.current = outcome;
+        state.decision = "approve";
+        renderPipeline(outcome);
+        toast(`Approval submitted: ${outcome.status}.`);
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+
+    async function loadReport() {
+      state.loaded.metrics = true;
+      try {
+        const report = await api("/evals/report");
+        state.report = report;
+        renderReport(report);
+      } catch (error) {
+        el("report-meta").textContent = "No report yet.";
+        el("metrics-body").innerHTML = `
+          <div class="empty">
+            <strong>No eval report found.</strong>
+            <div class="small" style="margin-top:4px">Run the suite to generate extraction, policy, routing, latency and cost metrics.</div>
+          </div>`;
+      }
+    }
+
+    function renderReport(report) {
+      const m = report.metrics || {};
+      el("report-meta").textContent = `${report.n_cases} cases · ${report.provider}/${report.model} · ${new Date(report.generated_at).toLocaleString()} · ${report.n_failures} failures`;
+      el("run-evals-btn").disabled = state.role !== "admin" || state.loadingEvals;
+      const cards = [
+        ["Extraction accuracy", pct(m.extraction_field_accuracy), "structured fields"],
+        ["Policy accuracy", pct(m.policy_decision_accuracy), "action + route"],
+        ["Routing accuracy", pct(m.routing_accuracy), "final queue"],
+        ["P95 latency", `${Number(m.p95_latency_ms || 0).toFixed(1)} ms`, "end-to-end"],
+        ["Cost / request", money(m.cost_per_request_usd), report.cost_note || "estimated"],
+        ["Auto-resolution", pct(m.auto_resolution_rate), "no human needed"],
+        ["Approval gate", pct(m.approval_requirement_accuracy), "matches gold policy"],
+        ["Overrides", pct(m.verification_override_rate), "model proposal corrected"]
+      ];
+      const fieldRows = Object.entries(report.field_accuracy || {}).map(([field, value]) => `
+        <div class="bar-row">
+          <span class="bar-label">${esc(field)}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, Number(value) * 100))}%"></div></div>
+          <span class="bar-value">${pct(value)}</span>
+        </div>
+      `).join("");
+      const categoryRows = Object.entries(report.by_category || {}).map(([category, row]) => `
+        <tr>
+          <td>${esc(category)}</td>
+          <td class="num">${row.count}</td>
+          <td class="num">${pct(row.extraction_exact_match)}</td>
+          <td class="num">${pct(row.policy_decision_accuracy)}</td>
+          <td class="num">${pct(row.routing_accuracy)}</td>
+          <td class="num">${pct(row.approval_requirement_accuracy)}</td>
+        </tr>
+      `).join("");
+      const failures = (report.failures || []).map((failure) => `
+        <div class="audit-event">
+          <div class="dot red"></div>
+          <div>
+            <div class="row">
+              <strong class="mono">${esc(failure.case_id)}</strong>
+              ${(failure.failure_types || []).map((type) => badge(type, "red")).join("")}
+            </div>
+            <div class="small" style="margin-top:3px">${esc(failure.request_text)}</div>
+            <details><summary>Expected vs actual</summary><pre>${esc(JSON.stringify({ expected: failure.expected, predicted: failure.predicted, actual_policy: failure.actual_policy, actual_action: failure.actual_action, actual_route: failure.actual_route }, null, 2))}</pre></details>
+          </div>
+        </div>
+      `).join("");
+      el("metrics-body").innerHTML = `
+        <div class="grid metrics-grid" style="margin-bottom:18px">
+          ${cards.map(([label, value, sub]) => `<div class="card metric-card"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="sub">${esc(sub)}</div></div>`).join("")}
+        </div>
+        <div class="grid two-col">
+          <div class="card">
+            <div class="card-head"><div><h3>Field accuracy</h3><p>Structured extraction fields, compared with labels.</p></div></div>
+            ${fieldRows}
+            <div class="divider"></div>
+            <div class="small muted">Summary overlap: <strong>${pct(m.summary_overlap)}</strong> · Policy engine sanity: <strong>${pct(m.policy_engine_sanity)}</strong></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h3>By category</h3><p>Where the baseline is strong and where it needs work.</p></div></div>
+            <table>
+              <thead><tr><th>Category</th><th class="num">N</th><th class="num">Extract</th><th class="num">Policy</th><th class="num">Route</th><th class="num">Approval</th></tr></thead>
+              <tbody>${categoryRows}</tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <div class="card-head">
+            <div><h3>Failures become regression cases</h3><p>Check “Promote failures” and run the suite to append failures to <span class="mono">data/regressions.jsonl</span>. The next run includes them automatically.</p></div>
+            <span class="badge ${report.n_failures ? "amber" : "green"}">${report.n_failures} failures</span>
+          </div>
+          ${failures || `<div class="banner ok">No failures in this run.</div>`}
+        </div>
+      `;
+    }
+
+    async function runEvals() {
+      if (state.role !== "admin") return toast("Switch to Admin to run evals.", true);
+      if (state.loadingEvals) return;
+      state.loadingEvals = true;
+      const button = el("run-evals-btn");
+      button.disabled = true;
+      button.innerHTML = `<span class="spinner"></span> Running`;
+      try {
+        const promote = el("promote-failures").checked;
+        const report = await api(`/evals/run?promote_failures=${promote}`, { method: "POST" });
+        state.report = report;
+        renderReport(report);
+        toast(`Eval run complete: ${report.n_cases} cases, ${report.n_failures} failures.`);
+      } catch (error) {
+        toast(error.message, true);
+      } finally {
+        state.loadingEvals = false;
+        button.disabled = state.role !== "admin";
+        button.textContent = "Run evals";
+      }
+    }
+
+    async function loadRequests() {
+      state.loaded.audit = true;
+      try {
+        const data = await api("/requests?limit=30");
+        const requests = data.requests || [];
+        if (!requests.length) {
+          el("requests-list").innerHTML = `<div class="empty">No requests yet. Submit one from the Workbench.</div>`;
+          return;
+        }
+        el("requests-list").innerHTML = `
+          <table>
+            <thead><tr><th>Request</th><th>Status</th><th>Category</th><th>Route</th></tr></thead>
+            <tbody>
+              ${requests.map((request) => `
+                <tr class="request-row ${state.selectedRequest === request.request_id ? "selected" : ""}" onclick="openAudit('${esc(request.request_id)}')">
+                  <td><span class="mono">${esc(request.request_id)}</span><div class="small muted">${esc((request.summary || "").slice(0, 80))}</div></td>
+                  <td>${badge(request.status, statusKind(request.status))}</td>
+                  <td>${esc(request.category || "—")}</td>
+                  <td>${esc(request.route || "—")}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>`;
+      } catch (error) {
+        el("requests-list").innerHTML = `<div class="banner bad">${esc(error.message)}</div>`;
+      }
+    }
+
+    async function openAudit(requestId) {
+      state.selectedRequest = requestId;
+      showTab("audit");
+      await loadRequests();
+      el("audit-subtitle").textContent = `Events for ${requestId}`;
+      try {
+        const data = await api(`/audit/${encodeURIComponent(requestId)}`);
+        const events = data.events || [];
+        el("audit-events").innerHTML = events.map((event) => `
+          <div class="audit-event">
+            <div class="dot ${event.event_type === "request_resolved" ? "green" : event.event_type === "approval_requested" ? "purple" : event.event_type === "error" ? "red" : "blue"}"></div>
+            <div>
+              <div class="row">
+                <strong>${esc(event.event_type.replaceAll("_", " "))}</strong>
+                ${badge(event.role, "neutral")}
+                <span class="small muted">${esc(event.actor)} · ${new Date(event.timestamp).toLocaleString()}</span>
+              </div>
+              <div class="small muted mono" style="margin-top:2px">hash ${esc((event.hash || "").slice(0, 16))}…</div>
+              <details><summary>Event payload</summary><pre>${esc(JSON.stringify(event.payload, null, 2))}</pre></details>
+            </div>
+          </div>
+        `).join("");
+      } catch (error) {
+        el("audit-events").innerHTML = `<div class="banner bad">${esc(error.message)}</div>`;
+      }
+    }
+
+    async function verifyAudit() {
+      try {
+        const result = await api("/audit/verify");
+        el("audit-verify").innerHTML = `
+          <div class="banner ${result.valid ? "ok" : "bad"}" style="margin-bottom:12px">
+            ${result.valid ? "Hash chain valid" : "Hash chain broken"} · ${result.events} events
+            ${result.reason ? ` · ${esc(result.reason)}` : ""}
+          </div>`;
+      } catch (error) {
+        el("audit-verify").innerHTML = `<div class="banner bad">${esc(error.message)}</div>`;
+      }
+    }
+
+    async function loadTools() {
+      state.loaded.permissions = true;
+      try {
+        const data = await api("/tools");
+        state.tools = data;
+        const roles = ["employee", "reviewer", "admin", "system"];
+        const descriptions = Object.fromEntries((data.tools || []).map((tool) => [tool.name, tool]));
+        const rows = Object.entries(data.matrix || {}).map(([name, row]) => {
+          const tool = descriptions[name] || {};
+          return `<tr>
+            <td><strong class="mono">${esc(name)}</strong><div class="small muted">${esc(tool.description || "")}</div></td>
+            <td>${badge(tool.risk || "low", riskKind(tool.risk || "low"))}</td>
+            ${roles.map((role) => `<td class="num">${row[role] ? `<span class="check">✓</span>` : `<span class="cross">·</span>`}</td>`).join("")}
+          </tr>`;
+        }).join("");
+        el("permissions-body").innerHTML = `
+          <div class="banner info" style="margin-bottom:14px">
+            The model never executes tools. The workflow calls <span class="mono">ToolRegistry.execute(role, tool, args)</span>, and the registry rejects any role that is not explicitly allowed.
+          </div>
+          <table>
+            <thead><tr><th>Tool</th><th>Risk</th>${roles.map((role) => `<th class="num">${esc(role)}</th>`).join("")}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      } catch (error) {
+        el("permissions-body").innerHTML = `<div class="banner bad">${esc(error.message)}</div>`;
+      }
+    }
+
+    async function loadHealth() {
+      try {
+        const health = await api("/healthz");
+        el("provider-badge").textContent = `${health.provider} · ${health.model}`;
+        el("provider-badge").className = `badge ${health.provider === "mock" ? "neutral" : "blue"}`;
+      } catch (_) { /* The UI still works if health is unavailable. */ }
+    }
+
+    loadHealth();
+    loadSamples();
+    loadReport();
+    loadRequests();
+    loadTools();
+  </script>
+</body>
+</html>

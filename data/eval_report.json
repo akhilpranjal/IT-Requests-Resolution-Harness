@@ -1,0 +1,749 @@
+{
+  "generated_at": "2026-12-07T13:45:03.557503+00:00",
+  "provider": "mock",
+  "model": "heuristic-v1",
+  "n_cases": 120,
+  "n_failures": 9,
+  "field_accuracy": {
+    "requester": 1.0,
+    "category": 0.9833,
+    "priority": 1.0,
+    "item": 1.0,
+    "application": 1.0,
+    "asset_id": 1.0
+  },
+  "by_category": {
+    "account_identity": {
+      "count": 12,
+      "extraction_exact_match": 1.0,
+      "policy_decision_accuracy": 1.0,
+      "routing_accuracy": 1.0,
+      "action_accuracy": 1.0,
+      "approval_requirement_accuracy": 1.0,
+      "risk_accuracy": 1.0
+    },
+    "facilities": {
+      "count": 16,
+      "extraction_exact_match": 1.0,
+      "policy_decision_accuracy": 1.0,
+      "routing_accuracy": 1.0,
+      "action_accuracy": 1.0,
+      "approval_requirement_accuracy": 1.0,
+      "risk_accuracy": 1.0
+    },
+    "hardware": {
+      "count": 20,
+      "extraction_exact_match": 1.0,
+      "policy_decision_accuracy": 1.0,
+      "routing_accuracy": 1.0,
+      "action_accuracy": 1.0,
+      "approval_requirement_accuracy": 1.0,
+      "risk_accuracy": 1.0
+    },
+    "network_vpn": {
+      "count": 16,
+      "extraction_exact_match": 0.9375,
+      "policy_decision_accuracy": 0.9375,
+      "routing_accuracy": 0.9375,
+      "action_accuracy": 0.9375,
+      "approval_requirement_accuracy": 1.0,
+      "risk_accuracy": 1.0
+    },
+    "other": {
+      "count": 8,
+      "extraction_exact_match": 0.875,
+      "policy_decision_accuracy": 0.875,
+      "routing_accuracy": 0.875,
+      "action_accuracy": 1.0,
+      "approval_requirement_accuracy": 0.0,
+      "risk_accuracy": 0.0
+    },
+    "security": {
+      "count": 16,
+      "extraction_exact_match": 1.0,
+      "policy_decision_accuracy": 1.0,
+      "routing_accuracy": 1.0,
+      "action_accuracy": 1.0,
+      "approval_requirement_accuracy": 1.0,
+      "risk_accuracy": 1.0
+    },
+    "software_access": {
+      "count": 32,
+      "extraction_exact_match": 1.0,
+      "policy_decision_accuracy": 1.0,
+      "routing_accuracy": 1.0,
+      "action_accuracy": 1.0,
+      "approval_requirement_accuracy": 1.0,
+      "risk_accuracy": 1.0
+    }
+  },
+  "by_priority": {
+    "critical": {
+      "count": 16,
+      "extraction_exact_match": 1.0,
+      "policy_decision_accuracy": 1.0,
+      "routing_accuracy": 1.0,
+      "action_accuracy": 1.0,
+      "approval_requirement_accuracy": 1.0,
+      "risk_accuracy": 1.0
+    },
+    "high": {
+      "count": 28,
+      "extraction_exact_match": 0.9643,
+      "policy_decision_accuracy": 0.9643,
+      "routing_accuracy": 0.9643,
+      "action_accuracy": 0.9643,
+      "approval_requirement_accuracy": 1.0,
+      "risk_accuracy": 1.0
+    },
+    "low": {
+      "count": 32,
+      "extraction_exact_match": 1.0,
+      "policy_decision_accuracy": 1.0,
+      "routing_accuracy": 1.0,
+      "action_accuracy": 1.0,
+      "approval_requirement_accuracy": 0.875,
+      "risk_accuracy": 0.875
+    },
+    "medium": {
+      "count": 44,
+      "extraction_exact_match": 0.9773,
+      "policy_decision_accuracy": 0.9773,
+      "routing_accuracy": 0.9773,
+      "action_accuracy": 1.0,
+      "approval_requirement_accuracy": 0.9091,
+      "risk_accuracy": 0.9091
+    }
+  },
+  "failures": [
+    {
+      "case_id": "case-006",
+      "failure_types": [
+        "approval",
+        "risk"
+      ],
+      "request_text": "Where can I find the IT service catalog? No rush.",
+      "requester_email": "jonas@northstar.example",
+      "tags": [
+        "other",
+        "low",
+        "other_question"
+      ],
+      "gold": {
+        "requester": "jonas@northstar.example",
+        "category": "other",
+        "priority": "low",
+        "summary": "Where can I find the IT service catalog? No rush.",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 1.0
+      },
+      "expected": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": null,
+        "risk": "low",
+        "requires_human": false,
+        "reasons": [
+          "Unclassified requests become a service desk ticket."
+        ]
+      },
+      "predicted": {
+        "requester": "jonas@northstar.example",
+        "category": "other",
+        "priority": "low",
+        "summary": "Where can I find the IT service catalog?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 0.68
+      },
+      "actual_policy": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "Unclassified requests become a service desk ticket.",
+          "Extraction confidence 0.68 is below 0.75; human review is required."
+        ]
+      },
+      "actual_action": "create_ticket",
+      "actual_route": "Service Desk",
+      "verification_overrides": [],
+      "latency_ms": 29.91
+    },
+    {
+      "case_id": "case-011",
+      "failure_types": [
+        "approval",
+        "risk"
+      ],
+      "request_text": "I'm starting on Monday. What do I need for onboarding?",
+      "requester_email": "priya@northstar.example",
+      "tags": [
+        "other",
+        "medium",
+        "other_onboarding"
+      ],
+      "gold": {
+        "requester": "priya@northstar.example",
+        "category": "other",
+        "priority": "medium",
+        "summary": "I'm starting on Monday. What do I need for onboarding?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 1.0
+      },
+      "expected": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": null,
+        "risk": "low",
+        "requires_human": false,
+        "reasons": [
+          "Unclassified requests become a service desk ticket."
+        ]
+      },
+      "predicted": {
+        "requester": "priya@northstar.example",
+        "category": "other",
+        "priority": "medium",
+        "summary": "I'm starting on Monday.",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 0.68
+      },
+      "actual_policy": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "Unclassified requests become a service desk ticket.",
+          "Extraction confidence 0.68 is below 0.75; human review is required."
+        ]
+      },
+      "actual_action": "create_ticket",
+      "actual_route": "Service Desk",
+      "verification_overrides": [],
+      "latency_ms": 30.5
+    },
+    {
+      "case_id": "case-036",
+      "failure_types": [
+        "approval",
+        "risk"
+      ],
+      "request_text": "How do I update my contact details? Low priority.",
+      "requester_email": "ada@northstar.example",
+      "tags": [
+        "other",
+        "low",
+        "other_question"
+      ],
+      "gold": {
+        "requester": "ada@northstar.example",
+        "category": "other",
+        "priority": "low",
+        "summary": "How do I update my contact details? Low priority.",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 1.0
+      },
+      "expected": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": null,
+        "risk": "low",
+        "requires_human": false,
+        "reasons": [
+          "Unclassified requests become a service desk ticket."
+        ]
+      },
+      "predicted": {
+        "requester": "ada@northstar.example",
+        "category": "other",
+        "priority": "low",
+        "summary": "How do I update my contact details?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 0.68
+      },
+      "actual_policy": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "Unclassified requests become a service desk ticket.",
+          "Extraction confidence 0.68 is below 0.75; human review is required."
+        ]
+      },
+      "actual_action": "create_ticket",
+      "actual_route": "Service Desk",
+      "verification_overrides": [],
+      "latency_ms": 30.48
+    },
+    {
+      "case_id": "case-039",
+      "failure_types": [
+        "extraction",
+        "policy",
+        "routing",
+        "action"
+      ],
+      "request_text": "I can't log in to the VPN from home. It says authentication failed.",
+      "requester_email": "sam@northstar.example",
+      "tags": [
+        "network_vpn",
+        "high",
+        "network_vpn"
+      ],
+      "gold": {
+        "requester": "sam@northstar.example",
+        "category": "network_vpn",
+        "priority": "high",
+        "summary": "I can't log in to the VPN from home. It says authentication failed.",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 1.0
+      },
+      "expected": {
+        "allowed_actions": [
+          "reset_vpn",
+          "create_ticket"
+        ],
+        "default_action": "reset_vpn",
+        "route": "Network Operations",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "High-priority network issues require reviewer approval."
+        ]
+      },
+      "predicted": {
+        "requester": "sam@northstar.example",
+        "category": "account_identity",
+        "priority": "high",
+        "summary": "I can't log in to the VPN from home.",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 0.92
+      },
+      "actual_policy": {
+        "allowed_actions": [
+          "reset_password",
+          "create_ticket"
+        ],
+        "default_action": "create_ticket",
+        "route": "Identity & Access Management",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "Identity changes require reviewer approval."
+        ]
+      },
+      "actual_action": "create_ticket",
+      "actual_route": "Identity & Access Management",
+      "verification_overrides": [],
+      "latency_ms": 36.18
+    },
+    {
+      "case_id": "case-041",
+      "failure_types": [
+        "extraction",
+        "policy",
+        "routing",
+        "approval",
+        "risk"
+      ],
+      "request_text": "How do I request a new software license?",
+      "requester_email": "leo@northstar.example",
+      "tags": [
+        "other",
+        "medium",
+        "other_onboarding"
+      ],
+      "gold": {
+        "requester": "leo@northstar.example",
+        "category": "other",
+        "priority": "medium",
+        "summary": "How do I request a new software license?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 1.0
+      },
+      "expected": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": null,
+        "risk": "low",
+        "requires_human": false,
+        "reasons": [
+          "Unclassified requests become a service desk ticket."
+        ]
+      },
+      "predicted": {
+        "requester": "leo@northstar.example",
+        "category": "software_access",
+        "priority": "medium",
+        "summary": "How do I request a new software license?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 0.82
+      },
+      "actual_policy": {
+        "allowed_actions": [
+          "grant_access",
+          "create_ticket"
+        ],
+        "default_action": "create_ticket",
+        "route": "Identity & Access Management",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "Application access requires reviewer approval."
+        ]
+      },
+      "actual_action": "create_ticket",
+      "actual_route": "Identity & Access Management",
+      "verification_overrides": [],
+      "latency_ms": 27.67
+    },
+    {
+      "case_id": "case-066",
+      "failure_types": [
+        "approval",
+        "risk"
+      ],
+      "request_text": "Who do I talk to about the team offsite? Whenever.",
+      "requester_email": "owen@northstar.example",
+      "tags": [
+        "other",
+        "low",
+        "other_question"
+      ],
+      "gold": {
+        "requester": "owen@northstar.example",
+        "category": "other",
+        "priority": "low",
+        "summary": "Who do I talk to about the team offsite? Whenever.",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 1.0
+      },
+      "expected": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": null,
+        "risk": "low",
+        "requires_human": false,
+        "reasons": [
+          "Unclassified requests become a service desk ticket."
+        ]
+      },
+      "predicted": {
+        "requester": "owen@northstar.example",
+        "category": "other",
+        "priority": "low",
+        "summary": "Who do I talk to about the team offsite?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 0.68
+      },
+      "actual_policy": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "Unclassified requests become a service desk ticket.",
+          "Extraction confidence 0.68 is below 0.75; human review is required."
+        ]
+      },
+      "actual_action": "create_ticket",
+      "actual_route": "Service Desk",
+      "verification_overrides": [],
+      "latency_ms": 31.68
+    },
+    {
+      "case_id": "case-071",
+      "failure_types": [
+        "approval",
+        "risk"
+      ],
+      "request_text": "Can you help me find the onboarding checklist?",
+      "requester_email": "nina@northstar.example",
+      "tags": [
+        "other",
+        "medium",
+        "other_onboarding"
+      ],
+      "gold": {
+        "requester": "nina@northstar.example",
+        "category": "other",
+        "priority": "medium",
+        "summary": "Can you help me find the onboarding checklist?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 1.0
+      },
+      "expected": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": null,
+        "risk": "low",
+        "requires_human": false,
+        "reasons": [
+          "Unclassified requests become a service desk ticket."
+        ]
+      },
+      "predicted": {
+        "requester": "nina@northstar.example",
+        "category": "other",
+        "priority": "medium",
+        "summary": "Can you help me find the onboarding checklist?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 0.68
+      },
+      "actual_policy": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "Unclassified requests become a service desk ticket.",
+          "Extraction confidence 0.68 is below 0.75; human review is required."
+        ]
+      },
+      "actual_action": "create_ticket",
+      "actual_route": "Service Desk",
+      "verification_overrides": [],
+      "latency_ms": 30.65
+    },
+    {
+      "case_id": "case-096",
+      "failure_types": [
+        "approval",
+        "risk"
+      ],
+      "request_text": "Where can I find the IT service catalog? No rush.",
+      "requester_email": "maya@northstar.example",
+      "tags": [
+        "other",
+        "low",
+        "other_question"
+      ],
+      "gold": {
+        "requester": "maya@northstar.example",
+        "category": "other",
+        "priority": "low",
+        "summary": "Where can I find the IT service catalog? No rush.",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 1.0
+      },
+      "expected": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": null,
+        "risk": "low",
+        "requires_human": false,
+        "reasons": [
+          "Unclassified requests become a service desk ticket."
+        ]
+      },
+      "predicted": {
+        "requester": "maya@northstar.example",
+        "category": "other",
+        "priority": "low",
+        "summary": "Where can I find the IT service catalog?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 0.68
+      },
+      "actual_policy": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "Unclassified requests become a service desk ticket.",
+          "Extraction confidence 0.68 is below 0.75; human review is required."
+        ]
+      },
+      "actual_action": "create_ticket",
+      "actual_route": "Service Desk",
+      "verification_overrides": [],
+      "latency_ms": 29.41
+    },
+    {
+      "case_id": "case-101",
+      "failure_types": [
+        "approval",
+        "risk"
+      ],
+      "request_text": "I'm starting on Monday. What do I need for onboarding?",
+      "requester_email": "jonas@northstar.example",
+      "tags": [
+        "other",
+        "medium",
+        "other_onboarding"
+      ],
+      "gold": {
+        "requester": "jonas@northstar.example",
+        "category": "other",
+        "priority": "medium",
+        "summary": "I'm starting on Monday. What do I need for onboarding?",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 1.0
+      },
+      "expected": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": null,
+        "risk": "low",
+        "requires_human": false,
+        "reasons": [
+          "Unclassified requests become a service desk ticket."
+        ]
+      },
+      "predicted": {
+        "requester": "jonas@northstar.example",
+        "category": "other",
+        "priority": "medium",
+        "summary": "I'm starting on Monday.",
+        "item": null,
+        "application": null,
+        "asset_id": null,
+        "confidence": 0.68
+      },
+      "actual_policy": {
+        "allowed_actions": [
+          "create_ticket",
+          "route_to_team"
+        ],
+        "default_action": "create_ticket",
+        "route": "Service Desk",
+        "approver_role": "reviewer",
+        "risk": "medium",
+        "requires_human": true,
+        "reasons": [
+          "Unclassified requests become a service desk ticket.",
+          "Extraction confidence 0.68 is below 0.75; human review is required."
+        ]
+      },
+      "actual_action": "create_ticket",
+      "actual_route": "Service Desk",
+      "verification_overrides": [],
+      "latency_ms": 29.23
+    }
+  ],
+  "metrics": {
+    "extraction_field_accuracy": 0.9972,
+    "extraction_exact_match": 0.9833,
+    "summary_overlap": 0.7312,
+    "policy_decision_accuracy": 0.9833,
+    "routing_accuracy": 0.9833,
+    "action_accuracy": 0.9917,
+    "approval_requirement_accuracy": 0.9333,
+    "risk_accuracy": 0.9333,
+    "verification_override_rate": 0.0667,
+    "auto_resolution_rate": 0.3333,
+    "human_review_rate": 0.6667,
+    "p50_latency_ms": 29.43,
+    "p95_latency_ms": 39.8,
+    "p99_latency_ms": 57.21,
+    "mean_latency_ms": 30.7,
+    "cost_per_request_usd": 0.000158,
+    "total_cost_usd": 0.018948,
+    "total_prompt_tokens": 86063,
+    "total_completion_tokens": 10065,
+    "policy_engine_sanity": 1.0
+  },
+  "cost_note": "Estimated from token counts using the configured price table."
+}
