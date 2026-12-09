@@ -210,6 +210,7 @@ class MockProvider:
         "github",
         "figma",
         "notion",
+        "okta",
         "finance reporting",
         "admin dashboard",
     )
@@ -284,6 +285,7 @@ class MockProvider:
         ("webcam", "webcam"),
         ("chair", "chair"),
         ("projector", "projector"),
+        ("desk phone", "desk phone"),
         ("desk", "desk"),
     )
     APP_ALIASES = (
@@ -293,6 +295,7 @@ class MockProvider:
         ("github", "github"),
         ("figma", "figma"),
         ("notion", "notion"),
+        ("okta", "okta"),
         ("finance reporting", "finance_reporting"),
         ("admin dashboard", "admin_dashboard"),
     )

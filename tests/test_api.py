@@ -50,6 +50,28 @@ def test_submit_rejects_a_non_email_requester(service: WorkflowService) -> None:
     assert response.status_code == 422
 
 
+def test_submit_rejects_blank_text_and_whitespace_email(service: WorkflowService) -> None:
+    with client(service) as http:
+        blank_text = http.post(
+            "/requests",
+            json={"requester_email": "maya@northstar.example", "text": "   "},
+        )
+        whitespace_email = http.post(
+            "/requests",
+            json={"requester_email": "  ", "text": "Help"},
+        )
+
+    assert blank_text.status_code == 422
+    assert whitespace_email.status_code == 422
+
+
+def test_read_endpoints_validate_the_role_header(service: WorkflowService) -> None:
+    with client(service) as http:
+        assert http.get("/requests", headers={"X-Role": "root"}).status_code == 400
+        assert http.get("/requests", headers={"X-Role": "system"}).status_code == 400
+        assert http.get("/tools", headers={"X-Role": "admin"}).status_code == 200
+
+
 def test_unknown_role_header_is_rejected(service: WorkflowService) -> None:
     with client(service) as http:
         response = http.post(
@@ -144,6 +166,24 @@ def test_edit_requires_an_action(service: WorkflowService) -> None:
         response = http.post(
             f"/requests/{submitted['request_id']}/approval",
             json={"decision": "edit"},
+            headers={"X-Role": "reviewer"},
+        )
+
+    assert response.status_code == 422
+
+
+def test_blank_reviewer_is_rejected(service: WorkflowService) -> None:
+    with client(service) as http:
+        submitted = http.post(
+            "/requests",
+            json={
+                "requester_email": "leo@northstar.example",
+                "text": "My VPN keeps dropping. This is blocking my work.",
+            },
+        ).json()
+        response = http.post(
+            f"/requests/{submitted['request_id']}/approval",
+            json={"decision": "approve", "reviewer": "   "},
             headers={"X-Role": "reviewer"},
         )
 

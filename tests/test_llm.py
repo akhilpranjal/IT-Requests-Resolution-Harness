@@ -36,6 +36,7 @@ def test_build_provider_rejects_unknown_names(settings: Settings) -> None:
     [
         ("My laptop screen is cracked", "hardware"),
         ("I need access to Figma", "software_access"),
+        ("Please provision my Okta account", "software_access"),
         ("My VPN keeps dropping", "network_vpn"),
         ("I am locked out of my account", "account_identity"),
         ("I received a phishing email", "security"),
@@ -89,3 +90,24 @@ def test_mock_provider_extracts_application_and_asset(settings: Settings) -> Non
     assert parsed["category"] == "software_access"
     assert parsed["application"] == "salesforce"
     assert parsed["asset_id"] == "LT-1042"
+
+
+def test_mock_provider_extracts_okta_and_desk_phone(settings: Settings) -> None:
+    provider = MockProvider(settings)
+
+    okta = parse_json_object(
+        provider.extract(
+            request_text="I need access to Okta.",
+            requester_email="maya@northstar.example",
+        ).text
+    )
+    phone = parse_json_object(
+        provider.extract(
+            request_text="My desk phone is broken.",
+            requester_email="maya@northstar.example",
+        ).text
+    )
+
+    assert okta["application"] == "okta"
+    assert phone["item"] == "desk phone"
+    assert phone["category"] == "hardware"

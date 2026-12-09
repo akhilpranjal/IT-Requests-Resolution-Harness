@@ -202,10 +202,12 @@ seed `7`. Regenerate with `intake evals --promote-failures`.
 | Approval-gate accuracy | **93.3%** |
 | Risk accuracy | **93.3%** |
 | Verification override rate | **6.7%** |
+| Execution success rate | **100%** |
+| Fallback ticket rate | **0.0%** |
 | Auto-resolution rate | **33.3%** |
-| P50 latency | **29.4 ms** |
-| P95 latency | **39.8 ms** |
-| P99 latency | **57.2 ms** |
+| P50 latency | **34.4 ms** |
+| P95 latency | **53.9 ms** |
+| P99 latency | **145.2 ms** |
 | Cost per request | **$0.000158** |
 | Policy-engine sanity | **100%** |
 
@@ -235,6 +237,28 @@ intake evals
 
 The graph, policy, permissions, approvals, audit log and eval harness are unchanged. Only
 the two model calls move.
+
+### Configuration
+
+Settings are environment-backed and validated at startup (`.env.example` lists defaults).
+
+| Variable | Default | Purpose |
+| --- | ---: | --- |
+| `LLM_PROVIDER` | `mock` | `mock` or `openai` |
+| `LLM_MODEL` | `gpt-4o-mini` | Model name sent to the endpoint |
+| `LLM_BASE_URL` | OpenAI API | Any OpenAI-compatible base URL |
+| `LLM_API_KEY` | empty | Required by real providers |
+| `LLM_TIMEOUT_S` | `30` | Per-call HTTP timeout |
+| `LLM_JSON_MODE` | `true` | Request JSON response format |
+| `MAX_LLM_RETRIES` | `1` | Retries for invalid model output |
+| `CONFIDENCE_THRESHOLD` | `0.75` | Below this, verification forces review |
+| `REQUEST_MAX_CHARS` | `4000` | Request length limit |
+| `DATA_DIR` | `data` | Audit, checkpoint and eval artifacts |
+| `LLM_INPUT_COST_PER_MTOK` | `0.15` | Cost metric input price |
+| `LLM_OUTPUT_COST_PER_MTOK` | `0.60` | Cost metric output price |
+
+Invalid values (negative prices, out-of-range thresholds, zero timeouts) fail fast with a
+clear `ValueError` instead of surfacing later during a request.
 
 ---
 
@@ -280,7 +304,7 @@ curl -s localhost:8000/requests/<request_id>/approval \
 ```bash
 pip install -e ".[dev]"
 
-pytest                 # 80 tests: policy, audit, permissions, graph, API, evals
+pytest                 # 96 tests: policy, audit, permissions, graph, API, evals
 ruff check .
 ruff format --check .
 intake evals --strict  # CI gate: extraction/policy/routing >= 85%
@@ -308,7 +332,7 @@ data/
   eval_cases.jsonl    committed labeled dataset
   eval_report.json    committed baseline report
   regressions.jsonl   promoted failure cases
-tests/                80 offline tests
+tests/                96 offline tests
 ```
 
 ### Design choices

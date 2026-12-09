@@ -198,6 +198,7 @@ class DemoTools:
             "github",
             "figma",
             "notion",
+            "okta",
             "finance_reporting",
             "admin_dashboard",
         }

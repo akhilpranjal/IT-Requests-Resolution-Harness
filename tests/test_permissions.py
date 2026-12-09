@@ -101,3 +101,10 @@ def test_granting_an_unknown_application_is_a_tool_error() -> None:
     assert call.ok is True
     assert call.result["status"] == "error"
     assert "catalog" in call.result["message"]
+
+
+def test_okta_is_in_the_application_catalog() -> None:
+    call = registry().execute(Role.REVIEWER, "grant_application_access", {"application": "okta"})
+
+    assert call.ok is True
+    assert call.result["status"] == "ok"

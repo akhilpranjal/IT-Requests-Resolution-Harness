@@ -6,10 +6,13 @@ small. Routing, permissions and risk live in code, not in the model output.
 
 from __future__ import annotations
 
+import re
 from enum import Enum
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class Role(str, Enum):
@@ -92,7 +95,7 @@ class ExtractedRequest(BaseModel):
     @classmethod
     def _normalize_requester(cls, value: str) -> str:
         value = value.strip().lower()
-        if "@" not in value:
+        if not EMAIL_RE.fullmatch(value):
             raise ValueError("requester must be an email address")
         return value
 
@@ -176,8 +179,16 @@ class ApprovalDecision(BaseModel):
     decision: Literal["approve", "edit", "reject"]
     action: Action | None = None
     note: str | None = Field(default=None, max_length=1000)
-    reviewer: str = Field(default="reviewer", max_length=120)
+    reviewer: str = Field(default="reviewer", min_length=1, max_length=120)
     role: Role = Role.REVIEWER
+
+    @field_validator("reviewer")
+    @classmethod
+    def _reviewer_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("reviewer must not be blank")
+        return value
 
     @model_validator(mode="after")
     def _validate_edit(self) -> ApprovalDecision:
@@ -189,7 +200,7 @@ class ApprovalDecision(BaseModel):
 
 
 class ApprovalResult(BaseModel):
-    decision: str
+    decision: Literal["approve", "edit", "reject", "auto"]
     final_action: Action
     reviewer: str
     role: Role

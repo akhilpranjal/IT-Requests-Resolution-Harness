@@ -760,6 +760,8 @@
         ["Cost / request", money(m.cost_per_request_usd), report.cost_note || "estimated"],
         ["Auto-resolution", pct(m.auto_resolution_rate), "no human needed"],
         ["Approval gate", pct(m.approval_requirement_accuracy), "matches gold policy"],
+        ["Execution success", pct(m.execution_success_rate), "no tool errors"],
+        ["Fallback tickets", pct(m.fallback_ticket_rate), "tool needed a ticket"],
         ["Overrides", pct(m.verification_override_rate), "model proposal corrected"]
       ];
       const fieldRows = Object.entries(report.field_accuracy || {}).map(([field, value]) => `
@@ -904,6 +906,7 @@
         el("audit-verify").innerHTML = `
           <div class="banner ${result.valid ? "ok" : "bad"}" style="margin-bottom:12px">
             ${result.valid ? "Hash chain valid" : "Hash chain broken"} · ${result.events} events
+            ${!result.valid && result.broken_at !== null && result.broken_at !== undefined ? ` · broken at event ${result.broken_at}` : ""}
             ${result.reason ? ` · ${esc(result.reason)}` : ""}
           </div>`;
       } catch (error) {

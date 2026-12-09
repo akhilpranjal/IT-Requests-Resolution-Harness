@@ -89,6 +89,18 @@ class Settings:
     # Convenience for tests and demos.
     demo_mode: bool = field(default=True)
 
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.confidence_threshold <= 1.0:
+            raise ValueError("confidence_threshold must be between 0 and 1")
+        if self.request_max_chars < 1:
+            raise ValueError("request_max_chars must be positive")
+        if self.max_llm_retries < 0:
+            raise ValueError("max_llm_retries must be zero or greater")
+        if self.llm_timeout_s <= 0:
+            raise ValueError("llm_timeout_s must be positive")
+        if self.pricing_input_per_mtok < 0 or self.pricing_output_per_mtok < 0:
+            raise ValueError("token pricing must be non-negative")
+
     @classmethod
     def from_env(cls) -> Settings:
         data_dir = Path(os.getenv("DATA_DIR", "data"))

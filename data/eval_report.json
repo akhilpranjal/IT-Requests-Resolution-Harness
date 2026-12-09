@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T13:45:03.557503+00:00",
+  "generated_at": "2026-12-09T06:48:45.302170+00:00",
   "provider": "mock",
   "model": "heuristic-v1",
   "n_cases": 120,
@@ -20,7 +20,9 @@
       "routing_accuracy": 1.0,
       "action_accuracy": 1.0,
       "approval_requirement_accuracy": 1.0,
-      "risk_accuracy": 1.0
+      "risk_accuracy": 1.0,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     },
     "facilities": {
       "count": 16,
@@ -29,7 +31,9 @@
       "routing_accuracy": 1.0,
       "action_accuracy": 1.0,
       "approval_requirement_accuracy": 1.0,
-      "risk_accuracy": 1.0
+      "risk_accuracy": 1.0,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     },
     "hardware": {
       "count": 20,
@@ -38,7 +42,9 @@
       "routing_accuracy": 1.0,
       "action_accuracy": 1.0,
       "approval_requirement_accuracy": 1.0,
-      "risk_accuracy": 1.0
+      "risk_accuracy": 1.0,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     },
     "network_vpn": {
       "count": 16,
@@ -47,7 +53,9 @@
       "routing_accuracy": 0.9375,
       "action_accuracy": 0.9375,
       "approval_requirement_accuracy": 1.0,
-      "risk_accuracy": 1.0
+      "risk_accuracy": 1.0,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     },
     "other": {
       "count": 8,
@@ -56,7 +64,9 @@
       "routing_accuracy": 0.875,
       "action_accuracy": 1.0,
       "approval_requirement_accuracy": 0.0,
-      "risk_accuracy": 0.0
+      "risk_accuracy": 0.0,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     },
     "security": {
       "count": 16,
@@ -65,7 +75,9 @@
       "routing_accuracy": 1.0,
       "action_accuracy": 1.0,
       "approval_requirement_accuracy": 1.0,
-      "risk_accuracy": 1.0
+      "risk_accuracy": 1.0,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     },
     "software_access": {
       "count": 32,
@@ -74,7 +86,9 @@
       "routing_accuracy": 1.0,
       "action_accuracy": 1.0,
       "approval_requirement_accuracy": 1.0,
-      "risk_accuracy": 1.0
+      "risk_accuracy": 1.0,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     }
   },
   "by_priority": {
@@ -85,7 +99,9 @@
       "routing_accuracy": 1.0,
       "action_accuracy": 1.0,
       "approval_requirement_accuracy": 1.0,
-      "risk_accuracy": 1.0
+      "risk_accuracy": 1.0,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     },
     "high": {
       "count": 28,
@@ -94,7 +110,9 @@
       "routing_accuracy": 0.9643,
       "action_accuracy": 0.9643,
       "approval_requirement_accuracy": 1.0,
-      "risk_accuracy": 1.0
+      "risk_accuracy": 1.0,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     },
     "low": {
       "count": 32,
@@ -103,7 +121,9 @@
       "routing_accuracy": 1.0,
       "action_accuracy": 1.0,
       "approval_requirement_accuracy": 0.875,
-      "risk_accuracy": 0.875
+      "risk_accuracy": 0.875,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     },
     "medium": {
       "count": 44,
@@ -112,7 +132,9 @@
       "routing_accuracy": 0.9773,
       "action_accuracy": 1.0,
       "approval_requirement_accuracy": 0.9091,
-      "risk_accuracy": 0.9091
+      "risk_accuracy": 0.9091,
+      "execution_success_rate": 1.0,
+      "fallback_ticket_rate": 0.0
     }
   },
   "failures": [
@@ -181,7 +203,7 @@
       "actual_action": "create_ticket",
       "actual_route": "Service Desk",
       "verification_overrides": [],
-      "latency_ms": 29.91
+      "latency_ms": 34.16
     },
     {
       "case_id": "case-011",
@@ -248,7 +270,7 @@
       "actual_action": "create_ticket",
       "actual_route": "Service Desk",
       "verification_overrides": [],
-      "latency_ms": 30.5
+      "latency_ms": 42.42
     },
     {
       "case_id": "case-036",
@@ -315,7 +337,7 @@
       "actual_action": "create_ticket",
       "actual_route": "Service Desk",
       "verification_overrides": [],
-      "latency_ms": 30.48
+      "latency_ms": 40.91
     },
     {
       "case_id": "case-039",
@@ -383,7 +405,7 @@
       "actual_action": "create_ticket",
       "actual_route": "Identity & Access Management",
       "verification_overrides": [],
-      "latency_ms": 36.18
+      "latency_ms": 34.11
     },
     {
       "case_id": "case-041",
@@ -452,7 +474,7 @@
       "actual_action": "create_ticket",
       "actual_route": "Identity & Access Management",
       "verification_overrides": [],
-      "latency_ms": 27.67
+      "latency_ms": 37.63
     },
     {
       "case_id": "case-066",
@@ -519,7 +541,7 @@
       "actual_action": "create_ticket",
       "actual_route": "Service Desk",
       "verification_overrides": [],
-      "latency_ms": 31.68
+      "latency_ms": 33.66
     },
     {
       "case_id": "case-071",
@@ -586,7 +608,7 @@
       "actual_action": "create_ticket",
       "actual_route": "Service Desk",
       "verification_overrides": [],
-      "latency_ms": 30.65
+      "latency_ms": 34.27
     },
     {
       "case_id": "case-096",
@@ -653,7 +675,7 @@
       "actual_action": "create_ticket",
       "actual_route": "Service Desk",
       "verification_overrides": [],
-      "latency_ms": 29.41
+      "latency_ms": 42.81
     },
     {
       "case_id": "case-101",
@@ -720,7 +742,7 @@
       "actual_action": "create_ticket",
       "actual_route": "Service Desk",
       "verification_overrides": [],
-      "latency_ms": 29.23
+      "latency_ms": 33.08
     }
   ],
   "metrics": {
@@ -733,12 +755,14 @@
     "approval_requirement_accuracy": 0.9333,
     "risk_accuracy": 0.9333,
     "verification_override_rate": 0.0667,
+    "execution_success_rate": 1.0,
+    "fallback_ticket_rate": 0.0,
     "auto_resolution_rate": 0.3333,
     "human_review_rate": 0.6667,
-    "p50_latency_ms": 29.43,
-    "p95_latency_ms": 39.8,
-    "p99_latency_ms": 57.21,
-    "mean_latency_ms": 30.7,
+    "p50_latency_ms": 34.38,
+    "p95_latency_ms": 53.87,
+    "p99_latency_ms": 145.15,
+    "mean_latency_ms": 38.06,
     "cost_per_request_usd": 0.000158,
     "total_cost_usd": 0.018948,
     "total_prompt_tokens": 86063,

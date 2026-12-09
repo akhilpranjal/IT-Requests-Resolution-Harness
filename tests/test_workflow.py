@@ -205,6 +205,13 @@ def test_model_identity_is_overridden_by_the_authenticated_channel(
     assert extraction_event["payload"]["identity_override"] is True
 
 
+def test_approval_decision_rejects_a_blank_reviewer() -> None:
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        ApprovalDecision(decision="approve", reviewer="   ", role=Role.REVIEWER)
+
+
 def test_unknown_request_raises_not_found(service: WorkflowService) -> None:
     from intake_resolution.service import NotFoundError
 

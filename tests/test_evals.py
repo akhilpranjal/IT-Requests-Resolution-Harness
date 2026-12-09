@@ -36,6 +36,8 @@ def test_eval_subset_runs_the_real_graph(settings: Settings) -> None:
     assert 0.0 <= report["metrics"]["routing_accuracy"] <= 1.0
     assert report["metrics"]["p95_latency_ms"] >= report["metrics"]["p50_latency_ms"]
     assert report["metrics"]["cost_per_request_usd"] > 0
+    assert 0.0 <= report["metrics"]["execution_success_rate"] <= 1.0
+    assert 0.0 <= report["metrics"]["fallback_ticket_rate"] <= 1.0
     assert all(result["status"] != "error" for result in report["failures"])
 
 

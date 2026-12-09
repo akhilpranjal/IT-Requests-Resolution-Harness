@@ -8,7 +8,6 @@ persisted workflow state, not from the model's raw text.
 from __future__ import annotations
 
 import json
-import math
 import re
 import tempfile
 import uuid
@@ -157,6 +156,8 @@ def evaluate_case(
     )
     risk_match = policy.risk == expected.risk
     default_allowed = expected.default_action in policy.allowed_actions
+    execution_ok = resolution.status != "error"
+    fallback_ticket = resolution.status == "pending"
 
     failure_types: list[str] = []
     if not extraction_exact:
@@ -171,6 +172,8 @@ def evaluate_case(
         failure_types.append("approval")
     if not risk_match:
         failure_types.append("risk")
+    if not execution_ok:
+        failure_types.append("execution")
 
     llm_calls = state.get("llm_calls", [])
     cost = sum(float(call.get("cost_usd", 0.0)) for call in llm_calls)
@@ -191,6 +194,8 @@ def evaluate_case(
         "approval_match": approval_match,
         "risk_match": risk_match,
         "default_allowed": default_allowed,
+        "execution_ok": execution_ok,
+        "fallback_ticket": fallback_ticket,
         "requires_human": policy.requires_human,
         "overrides": verification.overrides,
         "interrupted": interrupted,
@@ -231,6 +236,8 @@ def _group_metrics(results: list[dict[str, Any]], key: str) -> dict[str, dict[st
             "action_accuracy": _mean([r["action_match"] for r in group]),
             "approval_requirement_accuracy": _mean([r["approval_match"] for r in group]),
             "risk_accuracy": _mean([r["risk_match"] for r in group]),
+            "execution_success_rate": _mean([r["execution_ok"] for r in group]),
+            "fallback_ticket_rate": _mean([r["fallback_ticket"] for r in group]),
         }
     return summary
 
@@ -307,6 +314,8 @@ def run_evals(
                         "approval_match": False,
                         "risk_match": False,
                         "default_allowed": False,
+                        "execution_ok": False,
+                        "fallback_ticket": False,
                         "requires_human": False,
                         "overrides": [],
                         "interrupted": False,
@@ -371,6 +380,8 @@ def run_evals(
             "approval_requirement_accuracy": _mean([r["approval_match"] for r in results]),
             "risk_accuracy": _mean([r["risk_match"] for r in results]),
             "verification_override_rate": _mean([bool(r["overrides"]) for r in results]),
+            "execution_success_rate": _mean([r["execution_ok"] for r in results]),
+            "fallback_ticket_rate": _mean([r["fallback_ticket"] for r in results]),
             "auto_resolution_rate": _mean([not r["requires_human"] for r in results]),
             "human_review_rate": _mean([r["requires_human"] for r in results]),
             "p50_latency_ms": _percentile(latencies, 50),
@@ -425,6 +436,8 @@ def print_summary(report: dict[str, Any]) -> None:
     print(f"Approval gate accuracy    : {metrics['approval_requirement_accuracy']:.1%}")
     print(f"Risk accuracy             : {metrics['risk_accuracy']:.1%}")
     print(f"Verification override rate: {metrics['verification_override_rate']:.1%}")
+    print(f"Execution success rate    : {metrics['execution_success_rate']:.1%}")
+    print(f"Fallback ticket rate      : {metrics['fallback_ticket_rate']:.1%}")
     print(f"Auto-resolution rate      : {metrics['auto_resolution_rate']:.1%}")
     print("")
     print(f"P50 latency               : {metrics['p50_latency_ms']:.1f} ms")
@@ -446,7 +459,3 @@ def summarize_failures(report: dict[str, Any], limit: int = 10) -> list[str]:
     if len(report.get("failures", [])) > limit:
         lines.append(f"- ... {len(report['failures']) - limit} more")
     return lines
-
-
-def isfinite(value: float) -> bool:
-    return not (math.isnan(value) or math.isinf(value))
