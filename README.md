@@ -52,25 +52,26 @@ The FastAPI UI has four tabs:
 
 The repository also ships `streamlit_app.py`, a Streamlit front end for a public demo. It
 uses the same `WorkflowService`, policy engine, tools, audit log and eval report; only the
-presentation layer changes. The app defaults to the free mock provider, so it works with no
-API key. Its tabs are **Requests**, **Quality**, **Audit**, and **Access**.
+presentation layer changes. Its tabs are **Requests**, **Quality**, **Audit**, and **Access**.
 
 ```bash
 pip install -e ".[ui]"
 streamlit run streamlit_app.py
 ```
 
-Visitors can paste their own OpenAI-compatible key in the sidebar for that browser session.
-If the app owner configures a shared key, visitors can opt in to it; the shared-key path
-caps real-model requests per session, shortens the request limit and disables retries.
+A model key configured in Streamlit secrets is used automatically. The app detects Gemini
+keys (`AIza...` or `AQ...`) and uses Gemini's OpenAI-compatible endpoint; OpenAI-compatible
+endpoints work the same way. If no key is configured, the app falls back to the
+deterministic engine so it still runs. Each session caps real-model requests and disables
+retries.
 
 To deploy on **Streamlit Community Cloud**:
 
 1. Push the repository to GitHub (this repo is already public).
 2. Open <https://share.streamlit.io>, sign in, and choose **New app**.
 3. Select the repository, branch `main`, and main file `streamlit_app.py`.
-4. Add secrets in **App settings → Secrets** using `.streamlit/secrets.toml.example`.
-   Leave them empty for a mock-only demo.
+4. Add a model key in **App settings → Secrets** using `.streamlit/secrets.toml.example`.
+   Leave secrets empty for a deterministic-only demo.
 5. Deploy. The root `requirements.txt` installs `-e .` plus Streamlit.
 
 Each Streamlit session gets its own in-memory checkpointer and a temporary audit directory,
@@ -254,28 +255,34 @@ Notes:
 
 ### Switching to a real model
 
-Any OpenAI-compatible endpoint works (OpenAI, Azure OpenAI, Groq, Ollama, vLLM):
+Any OpenAI-compatible endpoint works (OpenAI, Azure OpenAI, Gemini, Groq, Ollama, vLLM).
+For Gemini, use its OpenAI-compatible endpoint and a Gemini model:
 
 ```bash
-export LLM_PROVIDER=openai
-export LLM_BASE_URL=https://api.openai.com/v1
-export LLM_API_KEY=sk-...
-export LLM_MODEL=gpt-4o-mini
+export LLM_PROVIDER=google
+export LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+export LLM_API_KEY=AIza...   # or AQ...
+export LLM_MODEL=gemini-2.5-flash
 intake evals
 ```
 
 The graph, policy, permissions, approvals, audit log and eval harness are unchanged. Only
 the two model calls move.
 
-In the Streamlit app, the same settings come from the sidebar (your own key) or from
-Streamlit secrets (a shared key). The example file is `.streamlit/secrets.toml.example`:
+In the Streamlit app, a key configured in Streamlit secrets is used automatically.
+Gemini keys (`AIza...` or `AQ...`) are detected and routed to its OpenAI-compatible
+endpoint. The example file is `.streamlit/secrets.toml.example`:
 
 ```toml
 [llm]
-api_key = "sk-..."
-model = "gpt-4o-mini"
-base_url = "https://api.openai.com/v1"
+provider = "gemini"
+api_key = "your-gemini-key"
+model = "gemini-2.5-flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 ```
+
+If no key is present, the app shows an optional **Connect a model** field in the sidebar
+and otherwise runs the deterministic engine.
 
 The environment variables above still work for local runs and the FastAPI app.
 
@@ -285,9 +292,9 @@ Settings are environment-backed and validated at startup (`.env.example` lists d
 
 | Variable | Default | Purpose |
 | --- | ---: | --- |
-| `LLM_PROVIDER` | `mock` | `mock` or `openai` |
-| `LLM_MODEL` | `gpt-4o-mini` | Model name sent to the endpoint |
-| `LLM_BASE_URL` | OpenAI API | Any OpenAI-compatible base URL |
+| `LLM_PROVIDER` | `mock` | `mock`, `openai` or `gemini`/`google` |
+| `LLM_MODEL` | provider default | Model name sent to the endpoint |
+| `LLM_BASE_URL` | provider default | Any OpenAI-compatible base URL |
 | `LLM_API_KEY` | empty | Required by real providers |
 | `LLM_TIMEOUT_S` | `30` | Per-call HTTP timeout |
 | `LLM_JSON_MODE` | `true` | Request JSON response format |
@@ -326,7 +333,7 @@ Example:
 curl -s localhost:8000/requests \
   -H 'Content-Type: application/json' \
   -H 'X-Role: employee' \
-  -d '{"requester_email":"leo@northstar.example","text":"My VPN keeps dropping and I cannot connect. This is blocking my work."}'
+  -d '{"requester_email":"leo@example.com","text":"My VPN keeps dropping and I cannot connect. This is blocking my work."}'
 ```
 
 The response contains `status: "pending_approval"` and the interrupt payload. Resume it:
@@ -345,7 +352,7 @@ curl -s localhost:8000/requests/<request_id>/approval \
 ```bash
 pip install -e ".[dev]"
 
-pytest                 # 99 tests: policy, audit, permissions, graph, API, evals, Streamlit
+pytest                 # 102 tests: policy, audit, permissions, graph, API, evals, Streamlit
 ruff check .
 ruff format --check .
 intake evals --strict  # CI gate: extraction/policy/routing >= 85%
@@ -378,7 +385,7 @@ data/
   eval_cases.jsonl    committed labeled dataset
   eval_report.json    committed baseline report
   regressions.jsonl   promoted failure cases
-tests/                99 offline tests
+tests/                102 offline tests
 ```
 
 ### Design choices

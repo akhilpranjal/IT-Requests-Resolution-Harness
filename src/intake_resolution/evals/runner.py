@@ -270,7 +270,7 @@ def run_evals(
         graph.invoke(
             {
                 "request_id": "warmup",
-                "requester_email": "warmup@northstar.example",
+                "requester_email": "warmup@example.com",
                 "request_text": "My office chair is broken. No rush.",
                 "submitted_role": "employee",
             },

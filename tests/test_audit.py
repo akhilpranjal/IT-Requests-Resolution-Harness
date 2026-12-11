@@ -98,9 +98,9 @@ def test_list_requests_summarizes_the_latest_events(tmp_path: Path) -> None:
     log.append(
         request_id="req_1",
         event_type="request_received",
-        actor="maya@northstar.example",
+        actor="maya@example.com",
         role=Role.EMPLOYEE,
-        payload={"requester": "maya@northstar.example", "summary": "Broken chair"},
+        payload={"requester": "maya@example.com", "summary": "Broken chair"},
     )
     log.append(
         request_id="req_1",
@@ -121,7 +121,7 @@ def test_list_requests_summarizes_the_latest_events(tmp_path: Path) -> None:
 
     assert len(summaries) == 1
     summary = summaries[0]
-    assert summary["requester"] == "maya@northstar.example"
+    assert summary["requester"] == "maya@example.com"
     assert summary["status"] == "resolved"
     assert summary["action"] == "route_to_team"
     assert summary["event_count"] == 2

@@ -24,7 +24,7 @@ REVIEWER = ApprovalDecision(
 )
 
 
-def submit(service: WorkflowService, text: str, email: str = "maya@northstar.example"):
+def submit(service: WorkflowService, text: str, email: str = "maya@example.com"):
     return service.submit(requester_email=email, text=text, role=Role.EMPLOYEE)
 
 
@@ -43,7 +43,7 @@ def test_high_priority_vpn_pauses_for_reviewer_and_resumes(service: WorkflowServ
     outcome = submit(
         service,
         "My VPN keeps dropping and I can't connect. This is blocking my work.",
-        email="leo@northstar.example",
+        email="leo@example.com",
     )
 
     assert outcome.status == "pending_approval"
@@ -63,7 +63,7 @@ def test_reviewer_cannot_approve_an_admin_request(service: WorkflowService) -> N
     outcome = submit(
         service,
         "My laptop was stolen at the airport. It has customer data on it.",
-        email="ada@northstar.example",
+        email="ada@example.com",
     )
 
     assert outcome.status == "pending_approval"
@@ -87,7 +87,7 @@ def test_reviewer_can_edit_to_another_allowed_action(service: WorkflowService) -
     outcome = submit(
         service,
         "My VPN keeps dropping and I can't connect. This is blocking my work.",
-        email="leo@northstar.example",
+        email="leo@example.com",
     )
 
     edited = service.resume(
@@ -110,7 +110,7 @@ def test_rejecting_creates_a_follow_up_ticket(service: WorkflowService) -> None:
     outcome = submit(
         service,
         "My VPN keeps dropping and I can't connect. This is blocking my work.",
-        email="leo@northstar.example",
+        email="leo@example.com",
     )
 
     rejected = service.resume(
@@ -191,7 +191,7 @@ def test_model_identity_is_overridden_by_the_authenticated_channel(
     )
     try:
         outcome = service.submit(
-            requester_email="maya@northstar.example",
+            requester_email="maya@example.com",
             text="My chair is broken. No rush.",
             role=Role.EMPLOYEE,
         )
@@ -199,7 +199,7 @@ def test_model_identity_is_overridden_by_the_authenticated_channel(
         service.close()
 
     assert outcome.status == "resolved"
-    assert outcome.state["extraction"]["requester"] == "maya@northstar.example"
+    assert outcome.state["extraction"]["requester"] == "maya@example.com"
     events = service.audit_for(outcome.request_id)
     extraction_event = next(e for e in events if e["event_type"] == "extraction_completed")
     assert extraction_event["payload"]["identity_override"] is True
@@ -234,7 +234,7 @@ def test_sqlite_checkpoint_survives_a_service_restart(settings: Settings) -> Non
     first = WorkflowService(durable)
     try:
         submitted = first.submit(
-            requester_email="leo@northstar.example",
+            requester_email="leo@example.com",
             text="My VPN keeps dropping and I can't connect. This is blocking my work.",
             role=Role.EMPLOYEE,
         )

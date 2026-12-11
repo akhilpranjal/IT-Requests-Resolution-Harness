@@ -145,14 +145,14 @@
         "risk"
       ],
       "request_text": "Where can I find the IT service catalog? No rush.",
-      "requester_email": "jonas@northstar.example",
+      "requester_email": "jonas@example.com",
       "tags": [
         "other",
         "low",
         "other_question"
       ],
       "gold": {
-        "requester": "jonas@northstar.example",
+        "requester": "jonas@example.com",
         "category": "other",
         "priority": "low",
         "summary": "Where can I find the IT service catalog? No rush.",
@@ -176,7 +176,7 @@
         ]
       },
       "predicted": {
-        "requester": "jonas@northstar.example",
+        "requester": "jonas@example.com",
         "category": "other",
         "priority": "low",
         "summary": "Where can I find the IT service catalog?",
@@ -212,14 +212,14 @@
         "risk"
       ],
       "request_text": "I'm starting on Monday. What do I need for onboarding?",
-      "requester_email": "priya@northstar.example",
+      "requester_email": "priya@example.com",
       "tags": [
         "other",
         "medium",
         "other_onboarding"
       ],
       "gold": {
-        "requester": "priya@northstar.example",
+        "requester": "priya@example.com",
         "category": "other",
         "priority": "medium",
         "summary": "I'm starting on Monday. What do I need for onboarding?",
@@ -243,7 +243,7 @@
         ]
       },
       "predicted": {
-        "requester": "priya@northstar.example",
+        "requester": "priya@example.com",
         "category": "other",
         "priority": "medium",
         "summary": "I'm starting on Monday.",
@@ -279,14 +279,14 @@
         "risk"
       ],
       "request_text": "How do I update my contact details? Low priority.",
-      "requester_email": "ada@northstar.example",
+      "requester_email": "ada@example.com",
       "tags": [
         "other",
         "low",
         "other_question"
       ],
       "gold": {
-        "requester": "ada@northstar.example",
+        "requester": "ada@example.com",
         "category": "other",
         "priority": "low",
         "summary": "How do I update my contact details? Low priority.",
@@ -310,7 +310,7 @@
         ]
       },
       "predicted": {
-        "requester": "ada@northstar.example",
+        "requester": "ada@example.com",
         "category": "other",
         "priority": "low",
         "summary": "How do I update my contact details?",
@@ -348,14 +348,14 @@
         "action"
       ],
       "request_text": "I can't log in to the VPN from home. It says authentication failed.",
-      "requester_email": "sam@northstar.example",
+      "requester_email": "sam@example.com",
       "tags": [
         "network_vpn",
         "high",
         "network_vpn"
       ],
       "gold": {
-        "requester": "sam@northstar.example",
+        "requester": "sam@example.com",
         "category": "network_vpn",
         "priority": "high",
         "summary": "I can't log in to the VPN from home. It says authentication failed.",
@@ -379,7 +379,7 @@
         ]
       },
       "predicted": {
-        "requester": "sam@northstar.example",
+        "requester": "sam@example.com",
         "category": "account_identity",
         "priority": "high",
         "summary": "I can't log in to the VPN from home.",
@@ -417,14 +417,14 @@
         "risk"
       ],
       "request_text": "How do I request a new software license?",
-      "requester_email": "leo@northstar.example",
+      "requester_email": "leo@example.com",
       "tags": [
         "other",
         "medium",
         "other_onboarding"
       ],
       "gold": {
-        "requester": "leo@northstar.example",
+        "requester": "leo@example.com",
         "category": "other",
         "priority": "medium",
         "summary": "How do I request a new software license?",
@@ -448,7 +448,7 @@
         ]
       },
       "predicted": {
-        "requester": "leo@northstar.example",
+        "requester": "leo@example.com",
         "category": "software_access",
         "priority": "medium",
         "summary": "How do I request a new software license?",
@@ -483,14 +483,14 @@
         "risk"
       ],
       "request_text": "Who do I talk to about the team offsite? Whenever.",
-      "requester_email": "owen@northstar.example",
+      "requester_email": "owen@example.com",
       "tags": [
         "other",
         "low",
         "other_question"
       ],
       "gold": {
-        "requester": "owen@northstar.example",
+        "requester": "owen@example.com",
         "category": "other",
         "priority": "low",
         "summary": "Who do I talk to about the team offsite? Whenever.",
@@ -514,7 +514,7 @@
         ]
       },
       "predicted": {
-        "requester": "owen@northstar.example",
+        "requester": "owen@example.com",
         "category": "other",
         "priority": "low",
         "summary": "Who do I talk to about the team offsite?",
@@ -550,14 +550,14 @@
         "risk"
       ],
       "request_text": "Can you help me find the onboarding checklist?",
-      "requester_email": "nina@northstar.example",
+      "requester_email": "nina@example.com",
       "tags": [
         "other",
         "medium",
         "other_onboarding"
       ],
       "gold": {
-        "requester": "nina@northstar.example",
+        "requester": "nina@example.com",
         "category": "other",
         "priority": "medium",
         "summary": "Can you help me find the onboarding checklist?",
@@ -581,7 +581,7 @@
         ]
       },
       "predicted": {
-        "requester": "nina@northstar.example",
+        "requester": "nina@example.com",
         "category": "other",
         "priority": "medium",
         "summary": "Can you help me find the onboarding checklist?",
@@ -617,14 +617,14 @@
         "risk"
       ],
       "request_text": "Where can I find the IT service catalog? No rush.",
-      "requester_email": "maya@northstar.example",
+      "requester_email": "maya@example.com",
       "tags": [
         "other",
         "low",
         "other_question"
       ],
       "gold": {
-        "requester": "maya@northstar.example",
+        "requester": "maya@example.com",
         "category": "other",
         "priority": "low",
         "summary": "Where can I find the IT service catalog? No rush.",
@@ -648,7 +648,7 @@
         ]
       },
       "predicted": {
-        "requester": "maya@northstar.example",
+        "requester": "maya@example.com",
         "category": "other",
         "priority": "low",
         "summary": "Where can I find the IT service catalog?",
@@ -684,14 +684,14 @@
         "risk"
       ],
       "request_text": "I'm starting on Monday. What do I need for onboarding?",
-      "requester_email": "jonas@northstar.example",
+      "requester_email": "jonas@example.com",
       "tags": [
         "other",
         "medium",
         "other_onboarding"
       ],
       "gold": {
-        "requester": "jonas@northstar.example",
+        "requester": "jonas@example.com",
         "category": "other",
         "priority": "medium",
         "summary": "I'm starting on Monday. What do I need for onboarding?",
@@ -715,7 +715,7 @@
         ]
       },
       "predicted": {
-        "requester": "jonas@northstar.example",
+        "requester": "jonas@example.com",
         "category": "other",
         "priority": "medium",
         "summary": "I'm starting on Monday.",

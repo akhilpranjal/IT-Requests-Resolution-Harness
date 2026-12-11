@@ -47,31 +47,31 @@ class WorkflowOutcome:
 DEMO_SAMPLES: list[dict[str, str]] = [
     {
         "label": "Facilities request",
-        "requester_email": "maya@northstar.example",
+        "requester_email": "maya@example.com",
         "text": "My office chair is broken. Can I get a new one? No rush.",
         "why": "Low-risk facilities requests route automatically. No human interrupt.",
     },
     {
         "label": "VPN connection issue",
-        "requester_email": "leo@northstar.example",
+        "requester_email": "leo@example.com",
         "text": "My VPN keeps dropping and I can't connect. This is blocking my work.",
         "why": "A high-priority network issue pauses at the reviewer interrupt.",
     },
     {
         "label": "Security incident",
-        "requester_email": "ada@northstar.example",
+        "requester_email": "ada@example.com",
         "text": "My laptop was stolen at the airport. It has customer data on it.",
         "why": "Security incidents require an admin and a security escalation.",
     },
     {
         "label": "Monitor request",
-        "requester_email": "sam@northstar.example",
+        "requester_email": "sam@example.com",
         "text": "Could I get a second monitor for my desk? No rush.",
         "why": "The model proposes laptop provisioning; policy only allows a ticket.",
     },
     {
         "label": "New hire onboarding",
-        "requester_email": "maya@northstar.example",
+        "requester_email": "maya@example.com",
         "text": "I'm starting on Monday. What do I need for onboarding?",
         "why": "Low extraction confidence forces a reviewer even for a low-risk request.",
     },

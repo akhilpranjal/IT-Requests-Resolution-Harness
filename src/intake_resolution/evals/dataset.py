@@ -45,14 +45,14 @@ class CaseTemplate:
 
 
 PEOPLE: tuple[tuple[str, str], ...] = (
-    ("Maya Chen", "maya@northstar.example"),
-    ("Leo Martins", "leo@northstar.example"),
-    ("Ada Okafor", "ada@northstar.example"),
-    ("Sam Rivera", "sam@northstar.example"),
-    ("Nina Patel", "nina@northstar.example"),
-    ("Owen Brooks", "owen@northstar.example"),
-    ("Priya Nair", "priya@northstar.example"),
-    ("Jonas Weber", "jonas@northstar.example"),
+    ("Maya Chen", "maya@example.com"),
+    ("Leo Martins", "leo@example.com"),
+    ("Ada Okafor", "ada@example.com"),
+    ("Sam Rivera", "sam@example.com"),
+    ("Nina Patel", "nina@example.com"),
+    ("Owen Brooks", "owen@example.com"),
+    ("Priya Nair", "priya@example.com"),
+    ("Jonas Weber", "jonas@example.com"),
 )
 
 

@@ -567,6 +567,14 @@ def build_provider(settings: Settings) -> LLMProvider:
     provider = settings.llm_provider.strip().lower()
     if provider == "mock":
         return MockProvider(settings)
-    if provider in {"openai", "openai_compatible", "openai-compatible"}:
+    if provider in {
+        "openai",
+        "openai_compatible",
+        "openai-compatible",
+        "gemini",
+        "google",
+    }:
         return OpenAICompatibleProvider(settings)
-    raise ValueError(f"Unknown LLM_PROVIDER={settings.llm_provider!r}. Use 'mock' or 'openai'.")
+    raise ValueError(
+        f"Unknown LLM_PROVIDER={settings.llm_provider!r}. Use 'mock', 'openai' or 'gemini'."
+    )

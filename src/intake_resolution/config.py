@@ -104,10 +104,19 @@ class Settings:
     @classmethod
     def from_env(cls) -> Settings:
         data_dir = Path(os.getenv("DATA_DIR", "data"))
+        provider = os.getenv("LLM_PROVIDER", "mock").strip().lower()
+        is_gemini = provider in {"gemini", "google"}
+        default_model = "gemini-2.5-flash" if is_gemini else "gpt-4o-mini"
+        default_base = (
+            "https://generativelanguage.googleapis.com/v1beta/openai"
+            if is_gemini
+            else "https://api.openai.com/v1"
+        )
+        base_url = os.getenv("LLM_BASE_URL", "").strip() or default_base
         return cls(
-            llm_provider=os.getenv("LLM_PROVIDER", "mock").strip().lower(),
-            llm_model=os.getenv("LLM_MODEL", "gpt-4o-mini").strip(),
-            llm_base_url=os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
+            llm_provider=provider,
+            llm_model=os.getenv("LLM_MODEL", "").strip() or default_model,
+            llm_base_url=base_url.rstrip("/"),
             llm_api_key=os.getenv("LLM_API_KEY", "").strip(),
             llm_temperature=_env_float("LLM_TEMPERATURE", 0.0),
             llm_timeout_s=_env_float("LLM_TIMEOUT_S", 30.0),

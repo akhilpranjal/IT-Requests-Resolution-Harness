@@ -29,7 +29,7 @@ def test_submit_returns_202_when_approval_is_required(service: WorkflowService) 
         response = http.post(
             "/requests",
             json={
-                "requester_email": "leo@northstar.example",
+                "requester_email": "leo@example.com",
                 "text": "My VPN keeps dropping. This is blocking my work.",
             },
         )
@@ -54,7 +54,7 @@ def test_submit_rejects_blank_text_and_whitespace_email(service: WorkflowService
     with client(service) as http:
         blank_text = http.post(
             "/requests",
-            json={"requester_email": "maya@northstar.example", "text": "   "},
+            json={"requester_email": "maya@example.com", "text": "   "},
         )
         whitespace_email = http.post(
             "/requests",
@@ -76,7 +76,7 @@ def test_unknown_role_header_is_rejected(service: WorkflowService) -> None:
     with client(service) as http:
         response = http.post(
             "/requests",
-            json={"requester_email": "maya@northstar.example", "text": "Help"},
+            json={"requester_email": "maya@example.com", "text": "Help"},
             headers={"X-Role": "root"},
         )
 
@@ -87,7 +87,7 @@ def test_system_role_cannot_be_used_from_the_api(service: WorkflowService) -> No
     with client(service) as http:
         response = http.post(
             "/requests",
-            json={"requester_email": "maya@northstar.example", "text": "Help"},
+            json={"requester_email": "maya@example.com", "text": "Help"},
             headers={"X-Role": "system"},
         )
 
@@ -99,7 +99,7 @@ def test_employee_cannot_approve(service: WorkflowService) -> None:
         submitted = http.post(
             "/requests",
             json={
-                "requester_email": "leo@northstar.example",
+                "requester_email": "leo@example.com",
                 "text": "My VPN keeps dropping. This is blocking my work.",
             },
         ).json()
@@ -117,7 +117,7 @@ def test_reviewer_cannot_approve_an_admin_request_via_api(service: WorkflowServi
         submitted = http.post(
             "/requests",
             json={
-                "requester_email": "ada@northstar.example",
+                "requester_email": "ada@example.com",
                 "text": "My laptop was stolen at the airport. It has customer data on it.",
             },
         ).json()
@@ -135,7 +135,7 @@ def test_reviewer_can_approve_and_the_request_resolves(service: WorkflowService)
         submitted = http.post(
             "/requests",
             json={
-                "requester_email": "leo@northstar.example",
+                "requester_email": "leo@example.com",
                 "text": "My VPN keeps dropping. This is blocking my work.",
             },
         ).json()
@@ -159,7 +159,7 @@ def test_edit_requires_an_action(service: WorkflowService) -> None:
         submitted = http.post(
             "/requests",
             json={
-                "requester_email": "leo@northstar.example",
+                "requester_email": "leo@example.com",
                 "text": "My VPN keeps dropping. This is blocking my work.",
             },
         ).json()
@@ -177,7 +177,7 @@ def test_blank_reviewer_is_rejected(service: WorkflowService) -> None:
         submitted = http.post(
             "/requests",
             json={
-                "requester_email": "leo@northstar.example",
+                "requester_email": "leo@example.com",
                 "text": "My VPN keeps dropping. This is blocking my work.",
             },
         ).json()

@@ -93,25 +93,25 @@ class DemoTools:
 
     employees: dict[str, dict[str, Any]] = field(
         default_factory=lambda: {
-            "maya@northstar.example": {
+            "maya@example.com": {
                 "name": "Maya Chen",
                 "department": "Sales",
                 "location": "New York",
                 "manager": "Ravi Shah",
             },
-            "leo@northstar.example": {
+            "leo@example.com": {
                 "name": "Leo Martins",
                 "department": "Engineering",
                 "location": "Austin",
                 "manager": "Priya Nair",
             },
-            "ada@northstar.example": {
+            "ada@example.com": {
                 "name": "Ada Okafor",
                 "department": "Design",
                 "location": "London",
                 "manager": "Sofia Rossi",
             },
-            "sam@northstar.example": {
+            "sam@example.com": {
                 "name": "Sam Rivera",
                 "department": "Finance",
                 "location": "Chicago",

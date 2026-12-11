@@ -42,3 +42,15 @@ def test_from_env_reads_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.confidence_threshold == 0.5
     assert settings.request_max_chars == 1234
     assert settings.max_llm_retries == 0
+
+
+def test_from_env_defaults_to_the_gemini_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "google")
+    monkeypatch.setenv("LLM_MODEL", "gemini-2.5-flash")
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+
+    settings = Settings.from_env()
+
+    assert settings.llm_provider == "google"
+    assert settings.llm_model == "gemini-2.5-flash"
+    assert settings.llm_base_url == "https://generativelanguage.googleapis.com/v1beta/openai"

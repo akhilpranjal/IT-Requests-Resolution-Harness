@@ -39,10 +39,10 @@ from intake_resolution.service import (
 
 REPO_ROOT = Path(__file__).resolve().parent
 EVAL_REPORT = REPO_ROOT / "data" / "eval_report.json"
-MOCK_LABEL = "Deterministic"
-OPENAI_LABEL = "OpenAI API"
 DEFAULT_MODEL = "gpt-4o-mini"
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"
 SHARED_KEY_DEFAULT_LIMIT = 10
 SHARED_KEY_DEFAULT_MAX_CHARS = 1200
 REAL_MODEL_MAX_CHARS = 4000
@@ -73,7 +73,7 @@ section[data-testid="stSidebar"] .block-container { padding-top: 1.5rem; }
 .ir-logo {
   width: 34px; height: 34px; border-radius: 9px; background: #0f172a; color: #fff;
   display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: 1rem; letter-spacing: -.02em;
+  font-weight: 700; font-size: .8rem; letter-spacing: -.02em;
 }
 .ir-brand-name { font-size: 1.02rem; font-weight: 600; color: #0f172a; line-height: 1.15; }
 .ir-brand-sub { font-size: .75rem; color: #64748b; }
@@ -133,6 +133,14 @@ class ServerLLM:
     @property
     def has_key(self) -> bool:
         return bool(self.api_key)
+
+    @property
+    def label(self) -> str:
+        if "generativelanguage" in self.base_url:
+            return f"Gemini · {self.model}"
+        if "openai.com" in self.base_url:
+            return f"OpenAI · {self.model}"
+        return self.model
 
 
 @dataclass(frozen=True)
@@ -206,35 +214,67 @@ def _read_demo_config() -> DemoConfig:
 
 
 def _read_server_llm() -> ServerLLM:
-    """Resolve an optional shared key from Streamlit secrets or the environment."""
+    """Resolve the app owner's model key from Streamlit secrets or the environment."""
     data = _secret_data()
     llm = _mapping(data.get("llm"))
+    gemini = _mapping(data.get("gemini"))
+    gemini_key = _first(
+        gemini.get("api_key"),
+        gemini.get("gemini_api_key"),
+        data.get("GEMINI_API_KEY"),
+        data.get("GOOGLE_API_KEY"),
+        os.getenv("GEMINI_API_KEY"),
+        os.getenv("GOOGLE_API_KEY"),
+    )
     api_key = _first(
         llm.get("api_key"),
         llm.get("llm_api_key"),
-        llm.get("OPENAI_API_KEY"),
         data.get("OPENAI_API_KEY"),
         data.get("LLM_API_KEY"),
         os.getenv("OPENAI_API_KEY"),
         os.getenv("LLM_API_KEY"),
+        gemini_key,
     )
+    provider = _first(
+        llm.get("provider"),
+        gemini.get("provider"),
+        data.get("LLM_PROVIDER"),
+        os.getenv("LLM_PROVIDER"),
+    ).lower()
     model = _first(
         llm.get("model"),
         llm.get("llm_model"),
+        gemini.get("model"),
         data.get("LLM_MODEL"),
+        data.get("GEMINI_MODEL"),
         os.getenv("LLM_MODEL"),
+        os.getenv("GEMINI_MODEL"),
     )
     base_url = _first(
         llm.get("base_url"),
         llm.get("llm_base_url"),
+        gemini.get("base_url"),
         data.get("LLM_BASE_URL"),
         os.getenv("LLM_BASE_URL"),
     )
-    return ServerLLM(
-        api_key=api_key,
-        model=model or DEFAULT_MODEL,
-        base_url=(base_url or DEFAULT_BASE_URL).rstrip("/"),
+    is_gemini = (
+        provider in {"gemini", "google"}
+        or "generativelanguage.googleapis.com" in base_url
+        or (
+            not provider
+            and not base_url
+            and (
+                (bool(gemini_key) and api_key == gemini_key) or api_key.startswith(("AIza", "AQ."))
+            )
+        )
     )
+    if is_gemini:
+        model = model or GEMINI_DEFAULT_MODEL
+        base_url = base_url or GEMINI_BASE_URL
+    else:
+        model = model or DEFAULT_MODEL
+        base_url = base_url or DEFAULT_BASE_URL
+    return ServerLLM(api_key=api_key, model=model, base_url=base_url.rstrip("/"))
 
 
 def _ensure_workdir() -> Path:
@@ -259,6 +299,7 @@ def _build_settings(workdir: Path, selection: ModelSelection) -> Settings:
         llm_api_key=selection.api_key,
         llm_timeout_s=25.0 if selection.shared else 30.0,
         max_llm_retries=0 if selection.shared else 1,
+        llm_json_mode="generativelanguage.googleapis.com" not in selection.base_url,
         request_max_chars=selection.max_chars,
     )
 
@@ -416,70 +457,56 @@ def _render_sidebar(server: ServerLLM, demo: DemoConfig) -> ModelSelection:
         on_change=_sync_reviewer,
     )
     st.sidebar.divider()
-    with st.sidebar.expander("Model settings", expanded=False):
-        source = st.radio(
-            "Engine",
-            options=[MOCK_LABEL, OPENAI_LABEL],
-            key="model_source",
-        )
-        st.session_state.setdefault("model_name", server.model)
-        st.session_state.setdefault("base_url", server.base_url)
 
-        visitor_key = ""
-        use_server = False
-        model = "heuristic-v1"
-        base_url = ""
-        if source == OPENAI_LABEL:
-            visitor_key = st.text_input("API key", type="password", key="visitor_api_key")
-            model = st.text_input("Model", key="model_name")
-            base_url = st.text_input("Base URL", key="base_url")
-            if server.has_key:
-                use_server = st.checkbox("Use configured key", key="use_server_key")
-                if use_server:
-                    used = int(st.session_state.get("shared_calls", 0))
-                    st.caption(f"{used} of {demo.shared_key_session_limit} requests used")
-            elif not visitor_key.strip():
-                st.caption("Add a key to use a live model.")
-        else:
-            st.caption("No API key required.")
-
-    return _resolve_model(server, demo, source, visitor_key, model, base_url, use_server)
-
-
-def _resolve_model(
-    server: ServerLLM,
-    demo: DemoConfig,
-    source: str,
-    visitor_key: str,
-    model: str,
-    base_url: str,
-    use_server: bool,
-) -> ModelSelection:
-    key = visitor_key.strip()
-    if source == MOCK_LABEL:
-        return ModelSelection("mock", "heuristic-v1", "", "", "mock", False, REAL_MODEL_MAX_CHARS)
-    if key:
-        return ModelSelection(
+    if server.has_key:
+        selection = ModelSelection(
             "openai",
-            model.strip() or server.model,
-            (base_url.strip() or server.base_url).rstrip("/"),
-            key,
-            "your key",
-            False,
-            REAL_MODEL_MAX_CHARS,
-        )
-    if use_server and server.has_key:
-        return ModelSelection(
-            "openai",
-            model.strip() or server.model,
-            (base_url.strip() or server.base_url).rstrip("/"),
+            server.model,
+            server.base_url,
             server.api_key,
-            "shared demo key",
+            "configured",
             True,
             demo.shared_key_max_chars,
         )
+        st.sidebar.markdown('<div class="ir-side-label">Model</div>', unsafe_allow_html=True)
+        st.sidebar.caption(server.label)
+        used = int(st.session_state.get("shared_calls", 0))
+        st.sidebar.caption(f"{used} of {demo.shared_key_session_limit} requests used")
+        return selection
+
+    st.sidebar.markdown('<div class="ir-side-label">Model</div>', unsafe_allow_html=True)
+    st.sidebar.caption("Deterministic engine")
+    with st.sidebar.expander("Connect a model", expanded=False):
+        visitor_key = st.text_input("API key", type="password", key="visitor_api_key")
+        st.session_state.setdefault("model_name", DEFAULT_MODEL)
+        st.session_state.setdefault("base_url", DEFAULT_BASE_URL)
+        model = st.text_input("Model", key="model_name")
+        base_url = st.text_input("Base URL", key="base_url")
+        st.caption("Leave the key blank to keep the deterministic engine.")
+    return _resolve_model(server, visitor_key, model, base_url)
+
+
+def _resolve_model(
+    server: ServerLLM, visitor_key: str, model: str, base_url: str
+) -> ModelSelection:
+    key = visitor_key.strip()
+    if not key:
+        return ModelSelection(
+            "mock", "heuristic-v1", "", "", "mock (no key)", False, REAL_MODEL_MAX_CHARS
+        )
+    resolved_model = model.strip() or server.model
+    resolved_base = (base_url.strip() or server.base_url).rstrip("/")
+    if key.startswith(("AIza", "AQ.")) and resolved_base == DEFAULT_BASE_URL:
+        resolved_model = GEMINI_DEFAULT_MODEL
+        resolved_base = GEMINI_BASE_URL
     return ModelSelection(
-        "mock", "heuristic-v1", "", "", "mock (no key)", False, REAL_MODEL_MAX_CHARS
+        "openai",
+        resolved_model,
+        resolved_base,
+        key,
+        "your key",
+        False,
+        REAL_MODEL_MAX_CHARS,
     )
 
 
@@ -487,10 +514,10 @@ def _render_header() -> None:
     st.markdown(
         """
         <div class="ir-brand">
-          <div class="ir-logo">N</div>
+          <div class="ir-logo">IT</div>
           <div>
-            <div class="ir-brand-name">Northstar</div>
-            <div class="ir-brand-sub">IT Service Desk</div>
+            <div class="ir-brand-name">IT Service Desk</div>
+            <div class="ir-brand-sub">Employee support</div>
           </div>
         </div>
         <div class="ir-h1">Service requests</div>
@@ -540,8 +567,7 @@ def _submit_request(selection: ModelSelection, demo: DemoConfig) -> None:
         if used >= demo.shared_key_session_limit:
             _set_flash(
                 "error",
-                "The shared key has reached its session limit. Add your own key or "
-                "switch to the deterministic engine.",
+                "This session has reached its request limit. Refresh the page to continue.",
             )
             return
     try:
@@ -607,7 +633,7 @@ def _render_submit_card(
 ) -> None:
     with st.container(border=True):
         st.markdown("#### New request")
-        st.session_state.setdefault("intake_email", "maya@northstar.example")
+        st.session_state.setdefault("intake_email", "maya@example.com")
         st.session_state.setdefault(
             "intake_text",
             "My office chair is broken. Can I get a new one? No rush.",
@@ -1044,7 +1070,7 @@ def _render_permissions(service: WorkflowService) -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Northstar IT Service Desk",
+        page_title="IT Service Desk",
         page_icon=str(REPO_ROOT / "assets" / "favicon.png"),
         layout="wide",
     )

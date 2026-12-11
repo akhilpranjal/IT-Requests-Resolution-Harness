@@ -19,7 +19,7 @@ def extraction(
     confidence: float = 0.9,
 ) -> ExtractedRequest:
     return ExtractedRequest(
-        requester="maya@northstar.example",
+        requester="maya@example.com",
         category=category,
         priority=priority,
         summary=summary,

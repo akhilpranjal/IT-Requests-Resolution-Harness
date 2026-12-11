@@ -20,7 +20,7 @@ from intake_resolution.tools import DemoTools, build_registry
 
 def extraction(**overrides) -> ExtractedRequest:
     values = {
-        "requester": "maya@northstar.example",
+        "requester": "maya@example.com",
         "category": Category.HARDWARE,
         "priority": Priority.MEDIUM,
         "summary": "I need a monitor",

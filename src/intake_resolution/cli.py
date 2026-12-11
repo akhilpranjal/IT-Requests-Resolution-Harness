@@ -176,19 +176,19 @@ def _run_demo(args: argparse.Namespace) -> int:
     scenarios = [
         (
             "Auto-resolved facilities request",
-            "maya@northstar.example",
+            "maya@example.com",
             "My office chair is broken. Can I get a new one? No rush.",
             None,
         ),
         (
             "Reviewer approval: VPN reset",
-            "leo@northstar.example",
+            "leo@example.com",
             "My VPN keeps dropping and I can't connect. This is blocking my work.",
             Role.REVIEWER,
         ),
         (
             "Admin approval: stolen laptop",
-            "ada@northstar.example",
+            "ada@example.com",
             "My laptop was stolen at the airport. It has customer data on it.",
             Role.ADMIN,
         ),
