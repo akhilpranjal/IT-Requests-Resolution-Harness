@@ -11,8 +11,8 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 APP = Path(__file__).resolve().parents[1] / "streamlit_app.py"
-MOCK_LABEL = "Mock (deterministic, free)"
-OPENAI_LABEL = "OpenAI-compatible API"
+MOCK_LABEL = "Deterministic"
+OPENAI_LABEL = "OpenAI API"
 
 
 def app() -> AppTest:
@@ -28,7 +28,7 @@ def test_app_renders_with_the_mock_provider() -> None:
     service = at.session_state["service"]
     assert service.provider.name == "mock"
     assert service.settings.llm_provider == "mock"
-    assert any("Intake to Resolution" in title.value for title in at.title)
+    assert any("Northstar" in markdown.value for markdown in at.markdown)
 
 
 def test_real_model_without_a_key_falls_back_to_mock() -> None:

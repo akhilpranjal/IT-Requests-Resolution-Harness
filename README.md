@@ -40,7 +40,7 @@ intake serve
 # open http://localhost:8000
 ```
 
-The FastAPI UI has four tabs (the Streamlit app mirrors them):
+The FastAPI UI has four tabs:
 
 - **Workbench** - submit a sample request and watch the seven-stage pipeline, including the
   approval interrupt.
@@ -53,7 +53,7 @@ The FastAPI UI has four tabs (the Streamlit app mirrors them):
 The repository also ships `streamlit_app.py`, a Streamlit front end for a public demo. It
 uses the same `WorkflowService`, policy engine, tools, audit log and eval report; only the
 presentation layer changes. The app defaults to the free mock provider, so it works with no
-API key.
+API key. Its tabs are **Requests**, **Quality**, **Audit**, and **Access**.
 
 ```bash
 pip install -e ".[ui]"
@@ -357,6 +357,7 @@ Project layout:
 streamlit_app.py      Streamlit entry point for the public demo
 requirements.txt      Streamlit Cloud install file (-e . plus Streamlit)
 .streamlit/
+  config.toml         light theme and palette for the demo
   secrets.toml.example  documented shared-key template (the real file is gitignored)
 src/intake_resolution/
   api.py              FastAPI app, role dependencies, endpoints
