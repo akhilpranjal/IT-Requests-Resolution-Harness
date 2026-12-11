@@ -59,6 +59,8 @@ html, body, [class*="css"] {
 #MainMenu, footer, [data-testid="stStatusWidget"], [data-testid="stDecoration"],
 [data-testid="stToolbar"], .stAppDeployButton { display: none !important; }
 
+header[data-testid="stHeader"], [data-testid="stAppHeader"] { display: none !important; }
+
 section[data-testid="stSidebar"] {
   background: #f8fafc; border-right: 1px solid #e2e8f0;
 }
