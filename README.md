@@ -6,6 +6,11 @@ The model reads a free-text request and proposes what to do. **Code decides whet
 allowed**, who must approve it, which tools the approver may use, and records every step in
 a tamper-evident audit log. Failures from the eval suite become permanent regression cases.
 
+
+Hosted at: https://it-requests-resolution.streamlit.app/
+
+
+
 This is a small, runnable reference implementation of the patterns that make an LLM feature
 safe enough to put in front of real users:
 
