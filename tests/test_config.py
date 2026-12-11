@@ -54,3 +54,23 @@ def test_from_env_defaults_to_the_gemini_endpoint(monkeypatch: pytest.MonkeyPatc
     assert settings.llm_provider == "google"
     assert settings.llm_model == "gemini-2.5-flash"
     assert settings.llm_base_url == "https://generativelanguage.googleapis.com/v1beta/openai"
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("LLM_TIMEOUT_S", "not-a-number"),
+        ("MAX_LLM_RETRIES", "three"),
+        ("PORT", "eight-thousand"),
+        ("LLM_JSON_MODE", "sometimes"),
+    ],
+)
+def test_invalid_env_values_fail_with_a_clear_error(
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    value: str,
+) -> None:
+    monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValueError, match=name):
+        Settings.from_env()

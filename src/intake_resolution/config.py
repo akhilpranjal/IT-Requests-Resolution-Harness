@@ -18,21 +18,32 @@ def _env_float(name: str, default: float) -> float:
     raw = os.getenv(name)
     if raw is None or raw.strip() == "":
         return default
-    return float(raw)
+    try:
+        return float(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a number, got {raw!r}") from exc
 
 
 def _env_int(name: str, default: int) -> int:
     raw = os.getenv(name)
     if raw is None or raw.strip() == "":
         return default
-    return int(raw)
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be an integer, got {raw!r}") from exc
 
 
 def _env_bool(name: str, default: bool) -> bool:
     raw = os.getenv(name)
-    if raw is None:
+    if raw is None or raw.strip() == "":
         return default
-    return raw.strip().lower() in {"1", "true", "yes", "on"}
+    value = raw.strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"{name} must be a boolean (true/false), got {raw!r}")
 
 
 def _env_csv(name: str, default: tuple[str, ...]) -> tuple[str, ...]:
@@ -94,6 +105,10 @@ class Settings:
             raise ValueError("confidence_threshold must be between 0 and 1")
         if self.request_max_chars < 1:
             raise ValueError("request_max_chars must be positive")
+        if not 1 <= self.port <= 65535:
+            raise ValueError("port must be between 1 and 65535")
+        if not 0.0 <= self.llm_temperature <= 2.0:
+            raise ValueError("llm_temperature must be between 0 and 2")
         if self.max_llm_retries < 0:
             raise ValueError("max_llm_retries must be zero or greater")
         if self.llm_timeout_s <= 0:

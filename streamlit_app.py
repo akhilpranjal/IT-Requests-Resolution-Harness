@@ -555,6 +555,12 @@ def _submit_request(selection: ModelSelection, demo: DemoConfig) -> None:
     if not text:
         _set_flash("error", "Enter a request.")
         return
+    if len(text) > selection.max_chars:
+        _set_flash(
+            "error",
+            f"Request is too long. Use {selection.max_chars:,} characters or fewer.",
+        )
+        return
     submitted = int(st.session_state.get("session_requests", 0))
     if submitted >= SESSION_REQUEST_LIMIT:
         _set_flash(
@@ -639,7 +645,12 @@ def _render_submit_card(
             "My office chair is broken. Can I get a new one? No rush.",
         )
         st.text_input("Requester email", key="intake_email")
-        st.text_area("Description", key="intake_text", height=140)
+        st.text_area(
+            "Description",
+            key="intake_text",
+            height=140,
+            max_chars=selection.max_chars,
+        )
         st.button(
             "Submit request",
             type="primary",
