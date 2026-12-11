@@ -40,13 +40,42 @@ intake serve
 # open http://localhost:8000
 ```
 
-The UI has four tabs:
+The FastAPI UI has four tabs (the Streamlit app mirrors them):
 
 - **Workbench** - submit a sample request and watch the seven-stage pipeline, including the
   approval interrupt.
 - **Metrics** - the committed eval report, grouped by category and priority.
 - **Audit** - recent requests, per-request event timeline, and a "verify chain" button.
 - **Permissions** - the live role/tool matrix from the running registry.
+
+### Streamlit demo (public link)
+
+The repository also ships `streamlit_app.py`, a Streamlit front end for a public demo. It
+uses the same `WorkflowService`, policy engine, tools, audit log and eval report; only the
+presentation layer changes. The app defaults to the free mock provider, so it works with no
+API key.
+
+```bash
+pip install -e ".[ui]"
+streamlit run streamlit_app.py
+```
+
+Visitors can paste their own OpenAI-compatible key in the sidebar for that browser session.
+If the app owner configures a shared key, visitors can opt in to it; the shared-key path
+caps real-model requests per session, shortens the request limit and disables retries.
+
+To deploy on **Streamlit Community Cloud**:
+
+1. Push the repository to GitHub (this repo is already public).
+2. Open <https://share.streamlit.io>, sign in, and choose **New app**.
+3. Select the repository, branch `main`, and main file `streamlit_app.py`.
+4. Add secrets in **App settings → Secrets** using `.streamlit/secrets.toml.example`.
+   Leave them empty for a mock-only demo.
+5. Deploy. The root `requirements.txt` installs `-e .` plus Streamlit.
+
+Each Streamlit session gets its own in-memory checkpointer and a temporary audit directory,
+so visitors never see each other's requests. The Metrics tab shows the committed eval report
+read-only; use the CLI to promote new regression cases.
 
 ### Docker
 
@@ -238,6 +267,18 @@ intake evals
 The graph, policy, permissions, approvals, audit log and eval harness are unchanged. Only
 the two model calls move.
 
+In the Streamlit app, the same settings come from the sidebar (your own key) or from
+Streamlit secrets (a shared key). The example file is `.streamlit/secrets.toml.example`:
+
+```toml
+[llm]
+api_key = "sk-..."
+model = "gpt-4o-mini"
+base_url = "https://api.openai.com/v1"
+```
+
+The environment variables above still work for local runs and the FastAPI app.
+
 ### Configuration
 
 Settings are environment-backed and validated at startup (`.env.example` lists defaults).
@@ -304,7 +345,7 @@ curl -s localhost:8000/requests/<request_id>/approval \
 ```bash
 pip install -e ".[dev]"
 
-pytest                 # 96 tests: policy, audit, permissions, graph, API, evals
+pytest                 # 99 tests: policy, audit, permissions, graph, API, evals, Streamlit
 ruff check .
 ruff format --check .
 intake evals --strict  # CI gate: extraction/policy/routing >= 85%
@@ -313,6 +354,10 @@ intake evals --strict  # CI gate: extraction/policy/routing >= 85%
 Project layout:
 
 ```text
+streamlit_app.py      Streamlit entry point for the public demo
+requirements.txt      Streamlit Cloud install file (-e . plus Streamlit)
+.streamlit/
+  secrets.toml.example  documented shared-key template (the real file is gitignored)
 src/intake_resolution/
   api.py              FastAPI app, role dependencies, endpoints
   service.py          one owner for the graph, audit, tools and eval runs
@@ -323,7 +368,7 @@ src/intake_resolution/
   llm.py              MockProvider + OpenAI-compatible provider
   models.py           small model-facing schemas and domain types
   cli.py              serve, demo, evals, submit, resume, audit, tools
-  static/index.html   self-contained demo UI (no build step)
+  static/index.html   self-contained FastAPI demo UI (no build step)
   evals/
     dataset.py        deterministic 120-case synthetic generator
     runner.py         real-graph eval execution and metrics
@@ -332,7 +377,7 @@ data/
   eval_cases.jsonl    committed labeled dataset
   eval_report.json    committed baseline report
   regressions.jsonl   promoted failure cases
-tests/                96 offline tests
+tests/                99 offline tests
 ```
 
 ### Design choices
@@ -352,6 +397,9 @@ tests/                96 offline tests
   ambiguous classifications.
 
 ### Deploying to a cloud host
+
+For a **free public demo**, Streamlit Community Cloud is the shortest path; see the
+Streamlit section above. The FastAPI app is a container-friendly service:
 
 The container listens on `$PORT`-compatible port `8000` and needs a writable directory for
 audit/checkpoints. Any container host works:
