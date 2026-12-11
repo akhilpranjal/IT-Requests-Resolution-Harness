@@ -403,7 +403,7 @@ def _render_sidebar(server: ServerLLM, demo: DemoConfig) -> ModelSelection:
     )
     st.sidebar.divider()
     st.sidebar.caption(
-        "Source: [GitHub](https://github.com/akhilpranjal/Ticket-Resolution-Harness)"
+        "Source: [GitHub](https://github.com/akhilpranjal/IT-Requests-Resolution-Harness)"
     )
 
     return _resolve_model(server, demo, source, visitor_key, model, base_url, use_server)
