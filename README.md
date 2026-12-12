@@ -56,9 +56,11 @@ The FastAPI UI has four tabs:
 
 ### Streamlit demo (public link)
 
-The repository also ships `streamlit_app.py`, a Streamlit front end for a public demo. It
-uses the same `WorkflowService`, policy engine and tools. Its tabs are **Requests**,
-**Quality**, **Review**, **Audit**, and **Access**.
+The repository also ships `streamlit_app.py`, the employee-facing request portal and
+reviewer workspace. It uses the same `WorkflowService`, policy engine and tools. The
+interface focuses on two tasks: **Submit a request** and **Review queue**. Evaluation
+metrics, audit details and permission matrices remain available through developer
+interfaces rather than the request portal.
 
 ```bash
 pip install -e ".[ui]"
@@ -71,6 +73,12 @@ endpoints work the same way. If no key is configured, the app falls back to the
 deterministic engine so it still runs. Each session caps real-model requests and disables
 retries.
 
+This remains a prototype, not a production ITSM system: the requester enters their email
+instead of signing in, request history is session-scoped, and the approval role switch in
+**Prototype controls** is simulated. The separate reviewer queue uses OIDC and an email
+allowlist, but it reviews labels for evaluation; it does not provide a shared approval
+inbox or ticketing integration.
+
 The Review tab is disabled by default. To enable it, configure the `[review]` and `[auth]`
 sections in `.streamlit/secrets.toml` (the example file has placeholders), register the
 OIDC callback URL with your identity provider, and list reviewer email addresses in
@@ -79,10 +87,9 @@ text or add a corrected case. When enabled, submitted request text and email are
 to the shared SQLite database at `review.database_path`. Choose a persistent, access-
 controlled location and configure retention before collecting real user data.
 
-Reviewed cases are included by subsequent `intake evals`, `POST /evals/run`, and the
-Review tab's eval button when they use the same `REVIEW_DB_PATH`. Use the Review tab's
-download button to export reviewed cases as JSONL. The app does not automatically label
-requests or promote eval failures.
+Reviewed cases are included by subsequent `intake evals` and `POST /evals/run` when they
+use the same `REVIEW_DB_PATH`. Use the Review queue's download button to export reviewed
+cases as JSONL. The app does not automatically label requests or promote eval failures.
 
 To deploy on **Streamlit Community Cloud**:
 

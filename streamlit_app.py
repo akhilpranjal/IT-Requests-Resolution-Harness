@@ -65,8 +65,8 @@ _CSS = """
 html, body, [class*="css"] {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
-.stApp { background: #ffffff; }
-.block-container { padding-top: 1.1rem; padding-bottom: 4rem; max-width: 1180px; }
+.stApp { background: #f5f7fa; color: #172033; }
+.block-container { padding-top: 1.4rem; padding-bottom: 3.5rem; max-width: 1120px; }
 
 #MainMenu, footer, [data-testid="stStatusWidget"], [data-testid="stDecoration"],
 [data-testid="stToolbar"], .stAppDeployButton { display: none !important; }
@@ -74,39 +74,24 @@ html, body, [class*="css"] {
 header[data-testid="stHeader"], [data-testid="stAppHeader"] { display: none !important; }
 
 section[data-testid="stSidebar"] {
-  background: #f8fafc; border-right: 1px solid #e2e8f0;
+  background: #fff; border-right: 1px solid #e6eaf0;
 }
-section[data-testid="stSidebar"] .block-container { padding-top: 1.5rem; }
+section[data-testid="stSidebar"] .block-container { padding: 1.5rem 1rem; }
 
 .ir-brand {
-  display: flex; align-items: center; gap: .7rem; padding-bottom: 1rem;
-  border-bottom: 1px solid #e2e8f0; margin-bottom: 1.3rem;
+  display: flex; align-items: center; gap: .7rem; padding: .3rem 0 1.15rem;
+  border-bottom: 1px solid #e6eaf0; margin-bottom: 1.5rem;
 }
 .ir-logo {
-  width: 34px; height: 34px; border-radius: 9px; background: #0f172a; color: #fff;
+  width: 36px; height: 36px; border-radius: 10px; background: #174e63; color: #fff;
   display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: .8rem; letter-spacing: -.02em;
+  font-weight: 700; font-size: .78rem; letter-spacing: -.02em;
 }
-.ir-brand-name { font-size: 1.02rem; font-weight: 600; color: #0f172a; line-height: 1.15; }
+.ir-brand-name { font-size: 1rem; font-weight: 650; color: #172033; line-height: 1.15; }
 .ir-brand-sub { font-size: .75rem; color: #64748b; }
 
-.ir-h1 { font-size: 1.55rem; font-weight: 600; color: #0f172a; letter-spacing: -.02em; }
-.ir-sub { font-size: .9rem; color: #64748b; margin-top: .2rem; }
-
-.ir-stage { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin: .1rem 0 .5rem; }
-.ir-stage > span:first-child {
-  font-size: .7rem; font-weight: 600; letter-spacing: .08em;
-  text-transform: uppercase; color: #64748b;
-}
-.ir-stage-meta { font-size: .7rem; color: #94a3b8; }
-
-.ir-run { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .8rem; }
-.ir-run-id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; color: #334155; }
-
-.ir-side-label {
-  font-size: .7rem; font-weight: 600; letter-spacing: .08em;
-  text-transform: uppercase; color: #94a3b8; margin: .1rem 0 .4rem;
-}
+.ir-h1 { font-size: 1.8rem; font-weight: 650; color: #172033; letter-spacing: -.035em; }
+.ir-sub { font-size: .95rem; color: #627084; margin-top: .3rem; max-width: 680px; }
 
 .ir-badge {
   display: inline-flex; align-items: center; border-radius: 6px;
@@ -119,17 +104,35 @@ section[data-testid="stSidebar"] .block-container { padding-top: 1.5rem; }
 .ir-amber { background:#fffbeb; color:#b45309; border-color:#fde68a; }
 .ir-red { background:#fef2f2; color:#b91c1c; border-color:#fecaca; }
 .ir-purple { background:#eef2ff; color:#4338ca; border-color:#e0e7ff; }
-.ir-coral { background:#fef2f2; color:#b91c1c; border-color:#fecaca; }
-
-[data-testid="stVerticalBlockBorderWrapper"] { border-color: #e2e8f0; border-radius: 10px; }
-[data-testid="stMetricLabel"] p { font-size: .72rem !important; color: #64748b; }
-[data-testid="stMetricValue"] { font-size: 1.35rem; color: #0f172a; font-weight: 600; }
-.stButton > button { border-radius: 8px; font-weight: 500; }
-.stButton > button[kind="primary"] { background: #0f172a; border-color: #0f172a; }
-.stButton > button[kind="primary"]:hover { background: #1e293b; border-color: #1e293b; }
-.stTabs [data-baseweb="tab-list"] { gap: 1.6rem; border-bottom: 1px solid #e2e8f0; }
-.stTabs [data-baseweb="tab"] { font-weight: 500; color: #64748b; }
-.stTabs [aria-selected="true"] { color: #0f172a; }
+[data-testid="stVerticalBlockBorderWrapper"] {
+  border-color: #e2e8ef; border-radius: 12px; background: #fff;
+  box-shadow: 0 2px 8px rgba(24, 39, 58, .035);
+}
+.stTextInput input, .stTextArea textarea {
+  border: 1px solid #d8dee8; border-radius: 8px; background: #fff;
+}
+.stTextInput input:focus, .stTextArea textarea:focus {
+  border-color: #32829a; box-shadow: 0 0 0 2px rgba(50, 130, 154, .12);
+}
+.stButton > button {
+  min-height: 2.65rem; border-radius: 8px; font-weight: 600;
+  border-color: #d8dee8; color: #243248;
+}
+.stButton > button[kind="primary"] {
+  background: #17637a; border-color: #17637a; color: #fff;
+}
+.stButton > button[kind="primary"]:hover { background: #104e62; border-color: #104e62; }
+.stTabs [data-baseweb="tab-list"] {
+  gap: 1.3rem; border-bottom: 1px solid #e2e8ef;
+}
+.stTabs [data-baseweb="tab"] { font-weight: 600; color: #667387; }
+.stTabs [aria-selected="true"] { color: #17637a; }
+.ir-note { color: #647084; font-size: .82rem; line-height: 1.55; }
+.ir-reference { color: #68768a; font-size: .78rem; margin-top: .55rem; }
+@media (max-width: 760px) {
+  .block-container { padding: 1rem 1rem 2.5rem; }
+  .ir-h1 { font-size: 1.55rem; }
+}
 </style>
 """
 
@@ -145,14 +148,6 @@ class ServerLLM:
     @property
     def has_key(self) -> bool:
         return bool(self.api_key)
-
-    @property
-    def label(self) -> str:
-        if "generativelanguage" in self.base_url:
-            return f"Gemini · {self.model}"
-        if "openai.com" in self.base_url:
-            return f"OpenAI · {self.model}"
-        return self.model
 
 
 @dataclass(frozen=True)
@@ -184,7 +179,6 @@ class ModelSelection:
     model: str
     base_url: str
     api_key: str
-    source: str
     shared: bool
     max_chars: int
 
@@ -434,7 +428,6 @@ def _ensure_service(
     st.session_state["service"] = service
     st.session_state["service_fingerprint"] = fingerprint
     st.session_state["current"] = None
-    st.session_state.pop("audit_verification", None)
     if had_current:
         _set_flash("info", "Model settings updated. The current request was reset.")
     return service
@@ -452,57 +445,6 @@ def _outcome_dict(outcome: WorkflowOutcome) -> dict[str, Any]:
 def _badge(text: str, kind: str = "neutral") -> str:
     safe = html.escape(str(text))
     return f'<span class="ir-badge ir-{kind}">{safe}</span> '
-
-
-def _stage(title: str, meta: str = "") -> None:
-    meta_html = f'<span class="ir-stage-meta">{html.escape(meta)}</span>' if meta else ""
-    st.markdown(
-        f'<div class="ir-stage"><span>{html.escape(title)}</span>{meta_html}</div>',
-        unsafe_allow_html=True,
-    )
-
-
-def _risk_kind(risk: str) -> str:
-    return {
-        "low": "green",
-        "medium": "amber",
-        "high": "red",
-        "critical": "coral",
-    }.get(risk, "neutral")
-
-
-def _status_kind(status: str) -> str:
-    return {
-        "resolved": "green",
-        "pending": "amber",
-        "pending_approval": "amber",
-        "rejected": "red",
-        "error": "red",
-        "approved": "green",
-    }.get(status, "neutral")
-
-
-def _pct(value: Any) -> str:
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return "—"
-    return f"{number * 100:.1f}%"
-
-
-def _score(value: Any) -> float:
-    try:
-        return min(1.0, max(0.0, float(value)))
-    except (TypeError, ValueError):
-        return 0.0
-
-
-def _money(value: Any) -> str:
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return "—"
-    return "$0" if number == 0 else f"${number:.6f}"
 
 
 def _set_flash(kind: str, message: str) -> None:
@@ -538,105 +480,55 @@ def _sync_reviewer() -> None:
 
 
 def _render_sidebar(server: ServerLLM, demo: DemoConfig) -> ModelSelection:
-    st.sidebar.markdown('<div class="ir-side-label">Workspace</div>', unsafe_allow_html=True)
-    st.sidebar.selectbox(
-        "Signed in as",
-        options=["employee", "reviewer", "admin"],
-        key="acting_role",
-        format_func=lambda value: {
-            "employee": "Employee",
-            "reviewer": "Reviewer",
-            "admin": "Administrator",
-        }[value],
-        on_change=_sync_reviewer,
-    )
-    st.sidebar.divider()
-
     if server.has_key:
         selection = ModelSelection(
             "openai",
             server.model,
             server.base_url,
             server.api_key,
-            "configured",
             True,
             demo.shared_key_max_chars,
         )
-        st.sidebar.markdown('<div class="ir-side-label">Model</div>', unsafe_allow_html=True)
-        st.sidebar.caption(server.label)
-        used = int(st.session_state.get("shared_calls", 0))
-        st.sidebar.caption(f"{used} of {demo.shared_key_session_limit} requests used")
-        return selection
+    else:
+        selection = ModelSelection("mock", "heuristic-v1", "", "", False, REAL_MODEL_MAX_CHARS)
 
-    st.sidebar.markdown('<div class="ir-side-label">Model</div>', unsafe_allow_html=True)
-    st.sidebar.caption("Deterministic engine")
-    with st.sidebar.expander("Connect a model", expanded=False):
-        visitor_key = st.text_input("API key", type="password", key="visitor_api_key")
-        st.session_state.setdefault("model_name", DEFAULT_MODEL)
-        st.session_state.setdefault("base_url", DEFAULT_BASE_URL)
-        model = st.text_input("Model", key="model_name")
-        base_url = st.text_input("Base URL", key="base_url")
-        st.caption("Leave the key blank to keep the deterministic engine.")
-    return _resolve_model(server, visitor_key, model, base_url)
-
-
-def _resolve_model(
-    server: ServerLLM, visitor_key: str, model: str, base_url: str
-) -> ModelSelection:
-    key = visitor_key.strip()
-    if not key:
-        return ModelSelection(
-            "mock", "heuristic-v1", "", "", "mock (no key)", False, REAL_MODEL_MAX_CHARS
-        )
-    resolved_model = model.strip() or server.model
-    resolved_base = (base_url.strip() or server.base_url).rstrip("/")
-    if key.startswith(("AIza", "AQ.")):
-        if resolved_base == DEFAULT_BASE_URL:
-            resolved_model = GEMINI_DEFAULT_MODEL
-            resolved_base = GEMINI_BASE_URL
-        else:
-            resolved_base = normalize_gemini_base_url(resolved_base)
-    return ModelSelection(
-        "openai",
-        resolved_model,
-        resolved_base,
-        key,
-        "your key",
-        False,
-        REAL_MODEL_MAX_CHARS,
+    st.sidebar.markdown(
+        '<div class="ir-brand"><div class="ir-logo">IT</div>'
+        '<div><div class="ir-brand-name">IT Support</div>'
+        '<div class="ir-brand-sub">Service desk</div></div></div>',
+        unsafe_allow_html=True,
     )
+    with st.sidebar.expander("Prototype controls", expanded=False):
+        st.caption("Role switching is simulated for this prototype; it is not sign-in.")
+        st.selectbox(
+            "Simulate role",
+            options=["employee", "reviewer", "admin"],
+            key="acting_role",
+            format_func=lambda value: {
+                "employee": "Employee",
+                "reviewer": "Reviewer",
+                "admin": "Administrator",
+            }[value],
+            on_change=_sync_reviewer,
+        )
+    return selection
 
 
 def _render_header() -> None:
     st.markdown(
         """
-        <div class="ir-brand">
-          <div class="ir-logo">IT</div>
-          <div>
-            <div class="ir-brand-name">IT Service Desk</div>
-            <div class="ir-brand-sub">Employee support</div>
-          </div>
-        </div>
-        <div class="ir-h1">Service requests</div>
-        <div class="ir-sub">Submit, review, and resolve employee IT requests.</div>
+        <div class="ir-h1">How can we help?</div>
+        <div class="ir-sub">Tell us what’s going on. We’ll route your request to the right support team.</div>
         """,
         unsafe_allow_html=True,
     )
 
 
-def _apply_sample(sample: dict[str, str]) -> None:
-    st.session_state["intake_email"] = sample["requester_email"]
-    st.session_state["intake_text"] = sample["text"]
+def _start_new_request() -> None:
     st.session_state["current"] = None
+    st.session_state["intake_email"] = ""
+    st.session_state["intake_text"] = ""
     _reset_approval_state()
-
-
-def _pick_sample(samples: list[dict[str, str]]) -> None:
-    index = st.session_state.get("sample_select")
-    if index is None:
-        return
-    _apply_sample(samples[index])
-    st.session_state["sample_select"] = None
 
 
 def _record_review_observation(
@@ -779,181 +671,68 @@ def _resume_request(selection: ModelSelection, review_config: ReviewConfig) -> N
 
 
 def _render_submit_card(
-    service: WorkflowService,
     selection: ModelSelection,
     demo: DemoConfig,
     review_config: ReviewConfig,
 ) -> None:
     with st.container(border=True):
-        st.markdown("#### New request")
-        st.session_state.setdefault("intake_email", "maya@example.com")
-        st.session_state.setdefault(
-            "intake_text",
-            "My office chair is broken. Can I get a new one? No rush.",
+        st.markdown("#### Submit a request")
+        st.caption("A few details help us get your request to the right team.")
+        st.session_state.setdefault("intake_email", "")
+        st.session_state.setdefault("intake_text", "")
+        st.text_input(
+            "Work email",
+            key="intake_email",
+            placeholder="you@company.com",
+            help="We’ll use this to identify your request.",
         )
-        st.text_input("Requester email", key="intake_email")
         st.text_area(
-            "Description",
+            "What do you need help with?",
             key="intake_text",
-            height=140,
+            height=170,
             max_chars=selection.max_chars,
+            placeholder="Describe the issue, what you were trying to do, and when it started.",
         )
+        st.caption("Please don’t include passwords, access tokens, or other sensitive credentials.")
         st.button(
-            "Submit request",
+            "Send to IT support",
             type="primary",
             key="submit_request",
             width="stretch",
             on_click=_submit_request,
             args=(selection, demo, review_config),
         )
-        st.divider()
-        samples = service.demo_samples()
-        st.selectbox(
-            "Load an example",
-            options=list(range(len(samples))),
-            format_func=lambda index: samples[index]["label"],
-            index=None,
-            placeholder="Choose an example request",
-            key="sample_select",
-            on_change=_pick_sample,
-            args=(samples,),
-        )
 
 
 def _render_pipeline(outcome: dict[str, Any]) -> None:
     state = _mapping(outcome.get("state"))
-    interrupt = _mapping(outcome.get("interrupt"))
     status = str(outcome.get("status", "unknown"))
     request_id = str(outcome.get("request_id", ""))
-    extraction = _mapping(state.get("extraction")) or _mapping(interrupt.get("extraction"))
-    policy = _mapping(state.get("policy")) or _mapping(interrupt.get("policy"))
-    proposal = _mapping(state.get("proposal")) or _mapping(interrupt.get("proposal"))
-    verification = _mapping(state.get("verification")) or _mapping(interrupt.get("verification"))
-    approval = _mapping(state.get("approval"))
     resolution = _mapping(state.get("resolution"))
-    requester = str(state.get("requester_email") or interrupt.get("requester") or "")
-    request_text = str(state.get("request_text") or interrupt.get("request_text") or "")
+    request_text = str(state.get("request_text") or "")
+
+    if status == "pending_approval":
+        st.warning("Your request needs a support reviewer before work can begin.")
+    elif status == "resolved":
+        st.success("Your request has been processed.")
+    elif status == "rejected":
+        st.error("This request was not approved.")
+    elif status == "error":
+        st.error("We couldn’t complete the request. Please contact the service desk.")
+    else:
+        st.info("Your request has been received.")
 
     st.markdown(
-        f'<div class="ir-run"><span class="ir-run-id">{html.escape(request_id)}</span>'
-        + _badge(status.replace("_", " "), _status_kind(status))
-        + "</div>",
+        f'<div class="ir-reference">Reference: {html.escape(request_id)}</div>',
         unsafe_allow_html=True,
     )
-
-    _stage("Intake", "Authenticated")
-    if requester:
-        st.markdown(f"**{html.escape(requester)}**")
+    if resolution.get("message"):
+        st.write(str(resolution["message"]))
+    if resolution.get("ticket_id"):
+        st.caption(f"Support ticket {resolution['ticket_id']}")
     if request_text:
-        preview = request_text[:400] + ("…" if len(request_text) > 400 else "")
-        st.write(preview)
-
-    if extraction:
-        st.divider()
-        _stage("Extraction", "Model")
-        category = str(extraction.get("category", "—"))
-        priority = str(extraction.get("priority", "—"))
-        confidence = extraction.get("confidence")
-        st.markdown(
-            _badge(category, "neutral")
-            + _badge(f"{priority} priority", _risk_kind(priority))
-            + _badge(f"{_pct(confidence)} confidence", "neutral"),
-            unsafe_allow_html=True,
-        )
-        columns = st.columns(3)
-        columns[0].metric("Item", extraction.get("item") or "—")
-        columns[1].metric("Application", extraction.get("application") or "—")
-        columns[2].metric("Asset", extraction.get("asset_id") or "—")
-        summary = str(extraction.get("summary", ""))
-        if summary:
-            st.caption(summary)
-        if _score(confidence) == 0.0:
-            st.warning("Fallback extraction. Check the API key or provider settings.")
-
-    if policy:
-        st.divider()
-        _stage("Policy", "Rules")
-        approver = policy.get("approver_role")
-        risk = str(policy.get("risk", "—"))
-        st.markdown(
-            _badge(f"Route: {policy.get('route', '—')}", "neutral")
-            + _badge(f"Risk: {risk}", _risk_kind(risk))
-            + _badge(
-                f"Approver: {approver}" if approver else "Auto-approved",
-                "neutral" if approver else "green",
-            ),
-            unsafe_allow_html=True,
-        )
-        allowed = policy.get("allowed_actions") or []
-        if allowed:
-            st.caption("Allowed actions · " + ", ".join(str(action) for action in allowed))
-        reasons = policy.get("reasons") or []
-        for reason in reasons:
-            st.caption(str(reason))
-
-    if proposal:
-        st.divider()
-        _stage("Proposal", "Model")
-        st.markdown(
-            _badge(str(proposal.get("action", "—")), "neutral")
-            + _badge(f"{_pct(proposal.get('confidence'))} confidence", "neutral"),
-            unsafe_allow_html=True,
-        )
-        st.write(str(proposal.get("rationale", "")))
-
-    if verification:
-        st.divider()
-        overrides = verification.get("overrides") or []
-        accepted = bool(verification.get("accepted")) and not overrides
-        _stage("Verification", "Rules")
-        st.markdown(
-            _badge("Passed" if accepted else "Adjusted", "green" if accepted else "amber")
-            + _badge(f"Final: {verification.get('final_action', '—')}", "neutral"),
-            unsafe_allow_html=True,
-        )
-        for override in overrides:
-            st.caption(f"Override · {override}")
-        reasons = verification.get("reasons") or []
-        for reason in reasons:
-            st.caption(str(reason))
-
-    if interrupt:
-        st.divider()
-        required = interrupt.get("required_role") or "reviewer"
-        _stage("Approval", "Human")
-        st.markdown(
-            _badge(f"Pending · {str(required).title()}", "amber"),
-            unsafe_allow_html=True,
-        )
-        st.caption("Awaiting review before the action runs.")
-    elif approval:
-        st.divider()
-        auto = bool(approval.get("auto"))
-        _stage("Approval", "Human")
-        decision_text = "Auto-approved" if auto else str(approval.get("decision", "—")).title()
-        st.markdown(
-            _badge(decision_text, "green" if auto else "neutral")
-            + _badge(str(approval.get("role", "—")).title(), "neutral"),
-            unsafe_allow_html=True,
-        )
-        note = approval.get("note")
-        if note:
-            st.caption(str(note))
-
-    if resolution:
-        st.divider()
-        resolution_status = str(resolution.get("status", "—"))
-        _stage("Resolution")
-        st.markdown(
-            _badge(resolution_status, _status_kind(resolution_status))
-            + _badge(str(resolution.get("action", "—")), "neutral")
-            + _badge(f"Route: {resolution.get('route', '—')}", "neutral"),
-            unsafe_allow_html=True,
-        )
-        st.write(str(resolution.get("message", "")))
-        ticket_id = resolution.get("ticket_id")
-        if ticket_id:
-            st.caption(f"Ticket {ticket_id}")
+        with st.expander("View your submitted request"):
+            st.write(request_text)
 
 
 def _render_approval(
@@ -1029,50 +808,49 @@ def _render_approval(
 
 
 def _render_pipeline_card(
-    service: WorkflowService,
     selection: ModelSelection,
     demo: DemoConfig,
     review_config: ReviewConfig,
 ) -> None:
     with st.container(border=True):
-        st.markdown("#### Request")
+        st.markdown("#### Request status")
         outcome = st.session_state.get("current")
         if not isinstance(outcome, dict):
-            st.caption("No request selected. Submit one to see its progress.")
+            st.markdown(
+                '<p class="ir-note">After you send a request, its reference and next steps '
+                "will appear here.</p>",
+                unsafe_allow_html=True,
+            )
             return
         _render_pipeline(outcome)
         if outcome.get("interrupt"):
-            st.divider()
-            _render_approval(selection, demo, outcome, review_config)
+            acting = str(st.session_state.get("acting_role", "employee"))
+            if acting in {Role.REVIEWER.value, Role.ADMIN.value}:
+                st.divider()
+                st.caption("Prototype only: approval uses a simulated role, not a real sign-in.")
+                _render_approval(selection, demo, outcome, review_config)
+            else:
+                st.caption(
+                    "This prototype keeps approvals in the current session. "
+                    "A real deployment needs an authenticated reviewer handoff."
+                )
+        st.button(
+            "Submit another request",
+            key="start_another_request",
+            on_click=_start_new_request,
+        )
 
 
 def _render_workbench(
-    service: WorkflowService,
     selection: ModelSelection,
     demo: DemoConfig,
     review_config: ReviewConfig,
 ) -> None:
-    left, right = st.columns([0.8, 1.5], gap="large")
+    left, right = st.columns([1.15, 0.85], gap="large")
     with left:
-        _render_submit_card(service, selection, demo, review_config)
+        _render_submit_card(selection, demo, review_config)
     with right:
-        _render_pipeline_card(service, selection, demo, review_config)
-
-
-def _request_label(requests_by_id: Mapping[str, Mapping[str, Any]], request_id: str) -> str:
-    item = requests_by_id.get(request_id, {})
-    status = str(item.get("status", "unknown")).replace("_", " ")
-    summary = str(item.get("summary", ""))[:60]
-    return f"{request_id} · {status} · {summary}"
-
-
-def _render_verification(result: Mapping[str, Any]) -> None:
-    if result.get("valid"):
-        st.success(f"Chain verified · {result.get('events', 0)} events")
-        return
-    broken = result.get("broken_at")
-    reason = result.get("reason") or "unknown reason"
-    st.error(f"Chain broken at event {broken} · {reason}")
+        _render_pipeline_card(selection, demo, review_config)
 
 
 def _reviewer_identity(config: ReviewConfig) -> str | None:
@@ -1112,10 +890,10 @@ def _render_review_queue(
     service: WorkflowService,
     review_config: ReviewConfig,
 ) -> None:
-    st.markdown("#### Review real requests")
+    st.markdown("### Review requests")
     st.caption(
-        "Only explicitly reviewed cases are added to future eval runs. "
-        "Requests are stored in the shared review database."
+        "Check the request and the system’s interpretation. Correct the details when needed; "
+        "only cases you approve are used to improve future evaluations."
     )
     reviewer_email = _reviewer_identity(review_config)
     if reviewer_email is None:
@@ -1129,7 +907,7 @@ def _render_review_queue(
         st.error(f"Could not open the review database: {exc}")
         return
 
-    st.metric("Waiting for review", len(requests))
+    st.caption(f"{len(requests)} request{'s' if len(requests) != 1 else ''} waiting")
     if requests:
         request_ids = [str(item["request_id"]) for item in requests]
         selected_id = st.selectbox(
@@ -1147,34 +925,37 @@ def _render_review_queue(
         )
         selected = next(item for item in requests if item["request_id"] == selected_id)
         state = _mapping(selected.get("state"))
+        extraction = _mapping(state.get("extraction"))
+        proposal = _mapping(state.get("proposal"))
+        policy = _mapping(state.get("policy"))
         with st.container(border=True):
-            st.caption(
-                f"{selected['submitted_at']} · {selected['provider']} / "
-                f"{selected['model']} · {selected['status']}"
-            )
-            st.markdown("**Request**")
+            st.markdown("#### Request details")
+            st.caption(f"{selected['requester_email']} · received {selected['submitted_at']}")
             st.write(selected["request_text"])
             if state.get("error"):
-                st.warning(f"Model/workflow error: {state['error']}")
-            st.markdown("**What the workflow produced**")
-            st.json(
-                {
-                    "extraction": state.get("extraction"),
-                    "proposal": state.get("proposal"),
-                    "policy": state.get("policy"),
-                    "verification": state.get("verification"),
-                    "resolution": state.get("resolution"),
-                }
-            )
+                st.warning(f"Automated processing issue: {state['error']}")
+            st.markdown("#### Current interpretation")
+            details = st.columns(2)
+            details[0].markdown(f"**Category**  \n{extraction.get('category', 'Not identified')}")
+            details[1].markdown(f"**Priority**  \n{extraction.get('priority', 'Not identified')}")
+            if extraction.get("summary"):
+                st.markdown(f"**Summary**  \n{extraction['summary']}")
+            if extraction.get("item"):
+                st.markdown(f"**Item**  \n{extraction['item']}")
+            if extraction.get("application"):
+                st.markdown(f"**Application**  \n{extraction['application']}")
+            if proposal.get("action"):
+                st.caption(f"Suggested next step: {proposal['action']}")
+            if policy.get("route"):
+                st.caption(f"Assigned team: {policy['route']}")
 
-        extraction = _mapping(state.get("extraction"))
         category_values = [item.value for item in Category]
         priority_values = [item.value for item in Priority]
         initial_category = str(extraction.get("category", Category.OTHER.value))
         initial_priority = str(extraction.get("priority", Priority.MEDIUM.value))
         decision = st.radio(
-            "Review outcome",
-            options=["Add corrected labels to evals", "Mark reviewed; do not add"],
+            "How should this request be handled?",
+            options=["Save corrected labels", "Mark reviewed without saving"],
             key=f"review_outcome_{selected_id}",
         )
         gold: ExtractedRequest | None = None
@@ -1218,11 +999,8 @@ def _render_review_queue(
                     value=str(extraction.get("asset_id") or ""),
                     max_chars=40,
                 )
-                st.caption(
-                    "The case uses full confidence for its expected policy label; "
-                    "the model's actual confidence is still evaluated."
-                )
-                submitted = st.form_submit_button("Save reviewed eval case", type="primary")
+                st.caption("These labels become a verified example for future evaluation.")
+                submitted = st.form_submit_button("Save corrected labels", type="primary")
             if submitted:
                 try:
                     gold = ExtractedRequest(
@@ -1243,9 +1021,9 @@ def _render_review_queue(
                 except (ReviewError, ValidationError, sqlite3.Error, ValueError) as exc:
                     st.error(f"Could not save this review: {exc}")
                 else:
-                    st.success("Reviewed case saved. It will be included in future eval runs.")
+                    st.success("Review saved. This example will be included in future evaluations.")
                     st.rerun()
-        elif st.button("Mark reviewed without adding", key=f"review_done_{selected_id}"):
+        elif st.button("Mark reviewed without saving", key=f"review_done_{selected_id}"):
             try:
                 store.review_request(selected_id, reviewer_email=reviewer_email, gold=None)
             except (ReviewError, sqlite3.Error) as exc:
@@ -1257,7 +1035,10 @@ def _render_review_queue(
         st.success("No requests are waiting for review.")
 
     st.divider()
-    st.markdown(f"#### Reviewed eval cases · {len(reviewed_cases)}")
+    st.markdown("#### Completed reviews")
+    st.caption(
+        f"{len(reviewed_cases)} corrected request{'s' if len(reviewed_cases) != 1 else ''} saved"
+    )
     if reviewed_cases:
         reviewed_jsonl = "\n".join(case.model_dump_json() for case in reviewed_cases) + "\n"
         st.download_button(
@@ -1267,191 +1048,6 @@ def _render_review_queue(
             mime="application/x-ndjson",
             key="download_reviewed_cases",
         )
-        if st.button("Run eval suite including reviewed cases", key="run_review_evals"):
-            with st.spinner("Running the eval suite..."):
-                try:
-                    report = service.run_evals()
-                except (OSError, ValueError, sqlite3.Error) as exc:
-                    st.error(f"Evaluation failed: {exc}")
-                else:
-                    metrics = _mapping(report.get("metrics"))
-                    st.success(
-                        f"Evaluated {report.get('n_cases', 0)} cases; "
-                        f"{report.get('n_failures', 0)} cases have mismatches."
-                    )
-                    st.caption(
-                        f"Extraction {_pct(metrics.get('extraction_field_accuracy'))} · "
-                        f"routing {_pct(metrics.get('routing_accuracy'))} · "
-                        f"P95 {metrics.get('p95_latency_ms', '—')} ms"
-                    )
-
-
-def _render_audit(service: WorkflowService) -> None:
-    st.markdown("#### Audit log")
-    st.caption("Append-only, SHA-256 hash-chained event history.")
-    requests = service.list_requests(limit=30)
-    requests_by_id = {
-        str(item.get("request_id")): item for item in requests if item.get("request_id")
-    }
-    left, right = st.columns([0.9, 1.4], gap="large")
-    with left, st.container(border=True):
-        st.markdown("#### Requests")
-        if not requests:
-            st.caption("No requests recorded.")
-            return
-        ids = list(requests_by_id)
-        current = st.session_state.get("current") or {}
-        current_id = str(current.get("request_id", ""))
-        default_index = ids.index(current_id) if current_id in ids else 0
-        if current_id and st.session_state.get("audit_current") != current_id:
-            st.session_state["audit_current"] = current_id
-            st.session_state["audit_request"] = current_id
-        elif st.session_state.get("audit_request") not in ids:
-            st.session_state["audit_request"] = ids[default_index]
-        selected = st.selectbox(
-            "Request",
-            options=ids,
-            key="audit_request",
-            format_func=lambda request_id: _request_label(requests_by_id, request_id),
-        )
-        if st.button("Verify integrity", key="verify_chain", width="stretch"):
-            st.session_state["audit_verification"] = service.verify_audit()
-        verification = st.session_state.get("audit_verification")
-        if isinstance(verification, Mapping):
-            _render_verification(verification)
-    with right, st.container(border=True):
-        st.markdown("#### Events")
-        events = service.audit_for(selected)
-        if not events:
-            st.caption("No events recorded.")
-            return
-        for event in events:
-            event_map = _mapping(event)
-            event_type = str(event_map.get("event_type", "event"))
-            label = (
-                f"{event_type.replace('_', ' ')} · "
-                f"{event_map.get('actor', '—')} · {event_map.get('role', '—')}"
-            )
-            with st.expander(label):
-                hash_value = str(event_map.get("hash", ""))
-                st.caption(f"{event_map.get('timestamp', '')} · hash {hash_value[:16]}…")
-                st.json(event_map.get("payload") or {})
-
-
-def _render_metrics(service: WorkflowService) -> None:
-    st.markdown("#### Model quality")
-    try:
-        report = service.get_eval_report()
-    except NotFoundError:
-        try:
-            report = json.loads(EVAL_REPORT.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            st.info(f"No eval report is available: {exc}")
-            return
-    except (OSError, json.JSONDecodeError) as exc:
-        st.info(f"No eval report is available: {exc}")
-        return
-    metrics = _mapping(report.get("metrics"))
-    provider = str(report.get("provider", "—"))
-    model = str(report.get("model", "—"))
-    engine = "Deterministic engine" if provider == "mock" else f"{provider} · {model}"
-    st.caption(
-        f"{report.get('n_cases', '—')} cases · "
-        f"{engine} · "
-        f"{report.get('n_failures', '—')} open issues"
-    )
-
-    p95 = metrics.get("p95_latency_ms")
-    try:
-        p95_text = f"{float(p95):.1f} ms"
-    except (TypeError, ValueError):
-        p95_text = "—"
-    cards = [
-        ("Extraction accuracy", _pct(metrics.get("extraction_field_accuracy"))),
-        ("Policy accuracy", _pct(metrics.get("policy_decision_accuracy"))),
-        ("Routing accuracy", _pct(metrics.get("routing_accuracy"))),
-        ("P95 latency", p95_text),
-        ("Cost per request", _money(metrics.get("cost_per_request_usd"))),
-        ("Auto-resolution", _pct(metrics.get("auto_resolution_rate"))),
-        ("Approval accuracy", _pct(metrics.get("approval_requirement_accuracy"))),
-        ("Execution success", _pct(metrics.get("execution_success_rate"))),
-    ]
-    columns = st.columns(4)
-    for index, (label, value) in enumerate(cards):
-        with columns[index % 4]:
-            st.metric(label, value)
-
-    st.divider()
-    left, right = st.columns(2, gap="large")
-    with left:
-        st.markdown("#### Field accuracy")
-        for field, value in (report.get("field_accuracy") or {}).items():
-            st.caption(f"{field} · {_pct(value)}")
-            st.progress(_score(value))
-    with right:
-        st.markdown("#### By category")
-        rows = []
-        for category, row in (report.get("by_category") or {}).items():
-            row_map = _mapping(row)
-            rows.append(
-                {
-                    "Category": category,
-                    "N": row_map.get("count", "—"),
-                    "Extract": _pct(row_map.get("extraction_exact_match")),
-                    "Policy": _pct(row_map.get("policy_decision_accuracy")),
-                    "Route": _pct(row_map.get("routing_accuracy")),
-                    "Approval": _pct(row_map.get("approval_requirement_accuracy")),
-                }
-            )
-        st.dataframe(rows, hide_index=True)
-
-    st.divider()
-    st.markdown("#### Open issues")
-    failures = report.get("failures") or []
-    if not failures:
-        st.success("No open issues.")
-        return
-    st.caption(f"{len(failures)} open issues from the baseline run.")
-    for failure in failures:
-        failure_map = _mapping(failure)
-        failure_types = ", ".join(str(item) for item in (failure_map.get("failure_types") or []))
-        with st.expander(f"{failure_map.get('case_id', 'case')} · {failure_types or 'failure'}"):
-            st.write(str(failure_map.get("request_text", "")))
-            st.json(
-                {
-                    "expected": failure_map.get("expected"),
-                    "predicted": failure_map.get("predicted"),
-                    "actual_policy": failure_map.get("actual_policy"),
-                    "actual_action": failure_map.get("actual_action"),
-                    "actual_route": failure_map.get("actual_route"),
-                }
-            )
-
-
-def _render_permissions(service: WorkflowService) -> None:
-    st.markdown("#### Access control")
-    st.caption("Tool permissions by role.")
-    info = service.tools_info()
-    matrix = _mapping(info.get("matrix"))
-    tools = {str(tool.get("name")): _mapping(tool) for tool in (info.get("tools") or [])}
-    rows = []
-    for name, roles in matrix.items():
-        role_map = _mapping(roles)
-        tool = tools.get(name, {})
-        rows.append(
-            {
-                "Tool": name,
-                "Risk": str(tool.get("risk", "—")).title(),
-                "Employee": "✓" if role_map.get("employee") else "—",
-                "Reviewer": "✓" if role_map.get("reviewer") else "—",
-                "Admin": "✓" if role_map.get("admin") else "—",
-                "System": "✓" if role_map.get("system") else "—",
-            }
-        )
-    st.dataframe(rows, hide_index=True)
-    with st.expander("Tool catalog"):
-        for name, tool in tools.items():
-            st.markdown(f"**`{name}`** — {tool.get('description', '')}")
 
 
 def main() -> None:
@@ -1467,22 +1063,18 @@ def main() -> None:
     workdir = _ensure_workdir()
     selection = _render_sidebar(server, demo)
     service = _ensure_service(workdir, selection, review_config)
-    _render_header()
     _show_flash()
 
-    requests_tab, quality_tab, review_tab, audit_tab, access_tab = st.tabs(
-        ["Requests", "Quality", "Review", "Audit", "Access"]
-    )
-    with requests_tab:
-        _render_workbench(service, selection, demo, review_config)
-    with quality_tab:
-        _render_metrics(service)
-    with review_tab:
-        _render_review_queue(service, review_config)
-    with audit_tab:
-        _render_audit(service)
-    with access_tab:
-        _render_permissions(service)
+    if review_config.active:
+        request_tab, review_tab = st.tabs(["Submit a request", "Review queue"])
+        with request_tab:
+            _render_header()
+            _render_workbench(selection, demo, review_config)
+        with review_tab:
+            _render_review_queue(service, review_config)
+    else:
+        _render_header()
+        _render_workbench(selection, demo, review_config)
 
 
 if __name__ == "__main__":

@@ -50,7 +50,11 @@ def test_app_renders_with_the_deterministic_engine(monkeypatch) -> None:
     service = at.session_state["service"]
     assert service.provider.name == "mock"
     assert service.settings.llm_provider == "mock"
-    assert any("IT Service Desk" in markdown.value for markdown in at.markdown)
+    assert any("How can we help?" in markdown.value for markdown in at.markdown)
+    assert at.text_input(key="intake_email").value == ""
+    assert at.text_area(key="intake_text").value == ""
+    assert len(at.metric) == 0
+    assert len(at.dataframe) == 0
     assert len(at.radio) == 0
 
 
@@ -68,7 +72,6 @@ def test_configured_gemini_key_is_used_automatically(monkeypatch) -> None:
     assert settings.llm_model == "gemini-2.5-flash"
     assert settings.llm_json_mode is False
     assert len(at.radio) == 0
-    assert any("Gemini" in caption.value for caption in at.sidebar.caption)
 
 
 def test_malformed_gemini_host_is_normalized(monkeypatch) -> None:
@@ -137,8 +140,15 @@ def test_submit_and_approve_a_vpn_request(monkeypatch) -> None:
     current = at.session_state["current"]
     assert current["status"] == "resolved"
     assert current["state"]["resolution"]["action"] == "reset_vpn"
+    assert any("Your request has been processed." in item.value for item in at.success)
 
     service = at.session_state["service"]
     verification = service.verify_audit()
     assert verification["valid"] is True
     assert verification["events"] > 0
+
+    at.button(key="start_another_request").click().run()
+
+    assert at.session_state["current"] is None
+    assert at.text_input(key="intake_email").value == ""
+    assert at.text_area(key="intake_text").value == ""
