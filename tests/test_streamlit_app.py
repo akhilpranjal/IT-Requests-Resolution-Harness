@@ -152,3 +152,26 @@ def test_submit_and_approve_a_vpn_request(monkeypatch) -> None:
     assert at.session_state["current"] is None
     assert at.text_input(key="intake_email").value == ""
     assert at.text_area(key="intake_text").value == ""
+
+
+def test_ticket_details_explain_outcome_and_prototype_next_steps(monkeypatch) -> None:
+    clear_model_env(monkeypatch)
+    at = app()
+
+    at.text_input(key="intake_email").set_value("leo@example.com")
+    at.text_area(key="intake_text").set_value(
+        "My VPN keeps dropping and I can't connect. This is blocking my work."
+    )
+    at.button(key="submit_request").click().run()
+    at.selectbox(key="acting_role").set_value("reviewer").run()
+    at.radio(key="approval_decision").set_value("edit").run()
+    at.selectbox(key="approval_action").set_value("create_ticket").run()
+    at.button(key="submit_decision").click().run()
+
+    assert not at.exception
+    resolution = at.session_state["current"]["state"]["resolution"]
+    assert resolution["ticket_id"].startswith("TKT-")
+    assert any("Ticket reference:" in item.value for item in at.markdown)
+    assert any("Assigned queue:" in item.value for item in at.markdown)
+    assert any("does not create a ticket in a live service desk" in item.value for item in at.info)
+    assert len(at.get("expander")) >= 2

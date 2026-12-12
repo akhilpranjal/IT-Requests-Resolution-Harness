@@ -709,14 +709,24 @@ def _render_pipeline(outcome: dict[str, Any]) -> None:
     status = str(outcome.get("status", "unknown"))
     request_id = str(outcome.get("request_id", ""))
     resolution = _mapping(state.get("resolution"))
+    extraction = _mapping(state.get("extraction"))
+    approval = _mapping(state.get("approval"))
     request_text = str(state.get("request_text") or "")
 
     if status == "pending_approval":
         st.warning("Your request needs a support reviewer before work can begin.")
     elif status == "resolved":
-        st.success("Your request has been processed.")
+        if resolution.get("ticket_id"):
+            st.success("A support ticket was created for your request.")
+        else:
+            st.success("Your request has been processed.")
+    elif status == "pending":
+        st.warning("The requested action could not be completed; a follow-up ticket was created.")
     elif status == "rejected":
-        st.error("This request was not approved.")
+        if resolution.get("ticket_id"):
+            st.warning("The proposed action was not approved; a follow-up ticket was created.")
+        else:
+            st.error("This request was not approved.")
     elif status == "error":
         st.error("We couldn’t complete the request. Please contact the service desk.")
     else:
@@ -726,13 +736,109 @@ def _render_pipeline(outcome: dict[str, Any]) -> None:
         f'<div class="ir-reference">Reference: {html.escape(request_id)}</div>',
         unsafe_allow_html=True,
     )
+
+    if extraction:
+        st.markdown("#### Request details")
+        st.write("**Summary:**", str(extraction.get("summary", "Not available")))
+        details = st.columns(3)
+        details[0].caption("Category")
+        details[0].write(
+            str(extraction.get("category", "Not classified")).replace("_", " ").title()
+        )
+        details[1].caption("Priority")
+        details[1].write(str(extraction.get("priority", "Not set")).title())
+        details[2].caption("Requester")
+        details[2].write(str(extraction.get("requester", "Not available")))
+
     if resolution.get("message"):
+        st.markdown("#### What happened")
         st.write(str(resolution["message"]))
     if resolution.get("ticket_id"):
-        st.caption(f"Support ticket {resolution['ticket_id']}")
+        st.write("**Ticket reference:**", str(resolution["ticket_id"]))
+        st.write("**Assigned queue:**", str(resolution.get("route", "Service Desk")))
+        st.info(
+            "Next: a support team would review this ticket and follow up. This prototype "
+            "only stores a simulated ticket in memory; it does not create a ticket in a "
+            "live service desk or notify a team."
+        )
+    elif resolution:
+        st.write(
+            "**Action:**", str(resolution.get("action", "Not available")).replace("_", " ").title()
+        )
+        st.write("**Assigned queue:**", str(resolution.get("route", "Not available")))
+        st.info(
+            "Next: this prototype has recorded a simulated result. No live IT system was "
+            "changed and no team was notified."
+        )
+    elif approval:
+        st.caption("A reviewer decision has been recorded; the request is still being processed.")
+
+    _render_request_activity(request_id)
+
     if request_text:
         with st.expander("View your submitted request"):
             st.write(request_text)
+
+
+def _render_request_activity(request_id: str) -> None:
+    service = st.session_state.get("service")
+    if not isinstance(service, WorkflowService) or not request_id:
+        return
+
+    activity: list[tuple[str, str, str]] = []
+    for event in service.audit_for(request_id):
+        event_type = str(event.get("event_type", ""))
+        payload = _mapping(event.get("payload"))
+        timestamp = str(event.get("timestamp", ""))
+        display_time = f"{timestamp[:19]} UTC" if timestamp else ""
+
+        if event_type == "request_received":
+            label = "Request submitted"
+            detail = str(payload.get("summary", "Request received"))
+        elif event_type == "policy_decided":
+            policy = _mapping(payload.get("policy"))
+            label = "Support queue selected"
+            detail = str(policy.get("route", "Support route selected"))
+        elif event_type == "approval_requested":
+            approval_request = _mapping(payload.get("approval"))
+            label = "Reviewer approval requested"
+            detail = f"Waiting for {approval_request.get('required_role', 'reviewer')} approval"
+        elif event_type == "approval_resolved":
+            decision = _mapping(payload.get("approval"))
+            label = "Reviewer decision"
+            detail = (
+                f"{str(decision.get('decision', 'recorded')).title()} by "
+                f"{decision.get('reviewer', 'reviewer')}"
+            )
+            if decision.get("note"):
+                detail += f" — {decision['note']}"
+        elif event_type == "auto_approved":
+            label = "Policy decision"
+            detail = "Approved automatically as a low-risk request"
+        elif event_type == "tool_executed":
+            tool = _mapping(payload.get("tool"))
+            tool_name = str(tool.get("name", ""))
+            if tool_name == "lookup_employee":
+                continue
+            result = _mapping(tool.get("result"))
+            label = "Action performed"
+            detail = str(result.get("message") or tool.get("error") or tool_name.replace("_", " "))
+            if result.get("ticket_id"):
+                detail += f" (ticket {result['ticket_id']})"
+        elif event_type == "request_resolved":
+            final_resolution = _mapping(payload.get("resolution"))
+            label = "Request complete"
+            detail = str(final_resolution.get("status", "finished")).replace("_", " ").title()
+        else:
+            continue
+
+        activity.append((display_time, label, detail))
+
+    if activity:
+        with st.expander("Activity and decisions"):
+            for timestamp, label, detail in activity:
+                st.markdown(f"**{label}**")
+                st.caption(f"{timestamp} · {detail}" if timestamp else detail)
 
 
 def _render_approval(
