@@ -135,6 +135,9 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
+        if _env_bool("LANGSMITH_TRACING", False):
+            os.environ.setdefault("LANGSMITH_HIDE_INPUTS", "true")
+            os.environ.setdefault("LANGSMITH_HIDE_OUTPUTS", "true")
         data_dir = Path(os.getenv("DATA_DIR", "data"))
         provider = os.getenv("LLM_PROVIDER", "mock").strip().lower()
         is_gemini = provider in {"gemini", "google"}

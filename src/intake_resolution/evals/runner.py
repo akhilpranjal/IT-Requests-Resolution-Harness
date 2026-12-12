@@ -34,6 +34,11 @@ from ..tools import DemoTools, build_registry
 from .dataset import EvalCase
 
 STRUCTURED_FIELDS = ("requester", "category", "priority", "item", "application", "asset_id")
+DEFAULT_THRESHOLDS = {
+    "extraction_field_accuracy": 0.85,
+    "policy_decision_accuracy": 0.85,
+    "routing_accuracy": 0.85,
+}
 
 
 def _normalize(value: Any) -> str:

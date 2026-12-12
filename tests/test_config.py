@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from intake_resolution.config import Settings, normalize_gemini_base_url
@@ -42,6 +44,19 @@ def test_from_env_reads_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.confidence_threshold == 0.5
     assert settings.request_max_chars == 1234
     assert settings.max_llm_retries == 0
+
+
+def test_from_env_hides_langsmith_payloads_when_tracing_is_enabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.delenv("LANGSMITH_HIDE_INPUTS", raising=False)
+    monkeypatch.delenv("LANGSMITH_HIDE_OUTPUTS", raising=False)
+
+    Settings.from_env()
+
+    assert os.environ["LANGSMITH_HIDE_INPUTS"] == "true"
+    assert os.environ["LANGSMITH_HIDE_OUTPUTS"] == "true"
 
 
 def test_from_env_defaults_to_the_gemini_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:

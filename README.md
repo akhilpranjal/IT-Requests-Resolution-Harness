@@ -79,7 +79,7 @@ instead of signing in, request history is session-scoped, and the approval role 
 allowlist, but it reviews labels for evaluation; it does not provide a shared approval
 inbox or ticketing integration.
 
-The Review tab is disabled by default. To enable it, configure the `[review]` and `[auth]`
+The Reviewer workspace is disabled by default. To enable it, configure the `[review]` and `[auth]`
 sections in `.streamlit/secrets.toml` (the example file has placeholders), register the
 OIDC callback URL with your identity provider, and list reviewer email addresses in
 `review.reviewer_emails`. Only allowlisted, signed-in reviewers can see queued request
@@ -87,9 +87,30 @@ text or add a corrected case. When enabled, submitted request text and email are
 to the shared SQLite database at `review.database_path`. Choose a persistent, access-
 controlled location and configure retention before collecting real user data.
 
+Reviewers can compare the model's extracted labels with corrected expected labels and save
+verified real requests as regression cases. The workspace shows the original and verified
+labels side by side, plus an evaluation dashboard with quality, routing, latency, cost, and
+failure metrics. Running an evaluation uses the currently selected model and may incur
+provider costs; the saved mock baseline is shown until a new run is generated.
+
 Reviewed cases are included by subsequent `intake evals` and `POST /evals/run` when they
-use the same `REVIEW_DB_PATH`. Use the Review queue's download button to export reviewed
-cases as JSONL. The app does not automatically label requests or promote eval failures.
+use the same `REVIEW_DB_PATH`. Use the workspace download button to export reviewed cases
+as JSONL. The app does not automatically label requests or promote eval failures.
+
+### Optional LangSmith tracing
+
+LangSmith tracing is opt-in. When enabled, LangGraph sends workflow traces to the configured
+LangSmith project ([LangGraph tracing setup](https://docs.langchain.com/langsmith/trace-with-langgraph))
+so model and workflow stages can be inspected with their timing and run
+structure. Inputs and outputs are hidden by default because request text may contain personal
+or security-sensitive details. This is tracing, not an online quality evaluator; the local
+120-case suite and its CI thresholds remain the evaluation gate.
+
+For a local API/CLI run, set `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, and optionally
+`LANGSMITH_PROJECT` in `.env`. For Streamlit, configure the `[langsmith]` section in
+`.streamlit/secrets.toml` with `enabled = true` and a LangSmith API key. Never commit the
+key. If tracing is enabled without a key, the Streamlit app reports the configuration error
+and disables tracing. CI leaves tracing off.
 
 To deploy on **Streamlit Community Cloud**:
 
@@ -378,7 +399,7 @@ curl -s localhost:8000/requests/<request_id>/approval \
 ```bash
 pip install -e ".[dev]"
 
-pytest                 # 102 tests: policy, audit, permissions, graph, API, evals, Streamlit
+pytest                 # 117 tests: policy, audit, permissions, graph, API, evals, Streamlit and review
 ruff check .
 ruff format --check .
 intake evals --strict  # CI gate: extraction/policy/routing >= 85%

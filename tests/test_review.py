@@ -67,6 +67,10 @@ def test_real_request_is_shared_and_reviewed_case_is_saved(settings) -> None:
     assert saved.expected.route == "Facilities"
     assert first_session.pending_requests() == []
     assert first_session.eval_cases() == [saved]
+    reviewed = first_session.reviewed_requests()
+    assert reviewed[0]["request_id"] == "req_real_1"
+    assert reviewed[0]["predicted"]["category"] == "other"
+    assert reviewed[0]["case"].gold.category is Category.FACILITIES
 
     with pytest.raises(ReviewError, match="already been reviewed"):
         second_session.review_request(

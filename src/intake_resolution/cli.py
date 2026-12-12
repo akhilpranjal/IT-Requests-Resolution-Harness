@@ -20,6 +20,7 @@ from .audit import AuditLog
 from .config import Settings
 from .evals.dataset import dataset_stats, generate_cases, save_cases
 from .evals.runner import (
+    DEFAULT_THRESHOLDS,
     check_thresholds,
     print_summary,
     run_evals,
@@ -31,12 +32,6 @@ from .models import Action, ApprovalDecision, Role
 from .review import ReviewStore, load_evaluation_cases
 from .service import WorkflowOutcome, WorkflowService
 from .tools import DemoTools, build_registry
-
-DEFAULT_THRESHOLDS = {
-    "extraction_field_accuracy": 0.85,
-    "policy_decision_accuracy": 0.85,
-    "routing_accuracy": 0.85,
-}
 
 
 def _settings(args: argparse.Namespace) -> Settings:

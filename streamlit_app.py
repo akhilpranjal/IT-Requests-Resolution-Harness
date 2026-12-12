@@ -29,6 +29,7 @@ import streamlit as st
 from pydantic import ValidationError
 
 from intake_resolution.config import Settings, normalize_gemini_base_url
+from intake_resolution.evals.runner import DEFAULT_THRESHOLDS, check_thresholds
 from intake_resolution.graph import memory_checkpointer
 from intake_resolution.models import (
     EMAIL_RE,
@@ -215,6 +216,41 @@ def _secret_data() -> dict[str, Any]:
         return {str(key): secrets[key] for key in secrets}
     except Exception:  # noqa: BLE001 - defensive around a missing/invalid secret store.
         return {}
+
+
+def _configure_langsmith() -> bool:
+    config = _mapping(_secret_data().get("langsmith"))
+    raw_enabled = config.get("enabled", os.getenv("LANGSMITH_TRACING", "false"))
+    enabled = raw_enabled is True or str(raw_enabled).strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    if not enabled:
+        if "enabled" in config:
+            os.environ["LANGSMITH_TRACING"] = "false"
+        return False
+
+    api_key = _first(config.get("api_key"), os.getenv("LANGSMITH_API_KEY"))
+    if not api_key:
+        os.environ["LANGSMITH_TRACING"] = "false"
+        st.error("LangSmith tracing is enabled but LANGSMITH_API_KEY is missing.")
+        return False
+
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ["LANGSMITH_API_KEY"] = api_key
+    project = _first(config.get("project"), os.getenv("LANGSMITH_PROJECT"))
+    endpoint = _first(config.get("endpoint"), os.getenv("LANGSMITH_ENDPOINT"))
+    if project:
+        os.environ["LANGSMITH_PROJECT"] = project
+    if endpoint:
+        os.environ["LANGSMITH_ENDPOINT"] = endpoint
+
+    # Request content can include personal or security-sensitive information.
+    os.environ["LANGSMITH_HIDE_INPUTS"] = "true"
+    os.environ["LANGSMITH_HIDE_OUTPUTS"] = "true"
+    return True
 
 
 def _read_demo_config() -> DemoConfig:
@@ -428,6 +464,8 @@ def _ensure_service(
     st.session_state["service"] = service
     st.session_state["service_fingerprint"] = fingerprint
     st.session_state["current"] = None
+    st.session_state.pop("review_eval_report", None)
+    st.session_state.pop("review_eval_report_source", None)
     if had_current:
         _set_flash("info", "Model settings updated. The current request was reset.")
     return service
@@ -716,7 +754,9 @@ def _render_pipeline(outcome: dict[str, Any]) -> None:
     if status == "pending_approval":
         st.warning("Your request needs a support reviewer before work can begin.")
     elif status == "resolved":
-        if resolution.get("ticket_id"):
+        if resolution.get("action") == "escalate_security" and not resolution.get("ticket_id"):
+            st.success("A simulated security incident record was created.")
+        elif resolution.get("ticket_id"):
             st.success("A support ticket was created for your request.")
         else:
             st.success("Your request has been processed.")
@@ -750,9 +790,17 @@ def _render_pipeline(outcome: dict[str, Any]) -> None:
         details[2].caption("Requester")
         details[2].write(str(extraction.get("requester", "Not available")))
 
+    security_escalation = (
+        resolution.get("action") == "escalate_security"
+        and resolution.get("status") == "resolved"
+        and not resolution.get("ticket_id")
+    )
     if resolution.get("message"):
         st.markdown("#### What happened")
-        st.write(str(resolution["message"]))
+        if security_escalation:
+            st.write("A simulated security incident record was created.")
+        else:
+            st.write(str(resolution["message"]))
     if resolution.get("ticket_id"):
         st.write("**Ticket reference:**", str(resolution["ticket_id"]))
         st.write("**Assigned queue:**", str(resolution.get("route", "Service Desk")))
@@ -762,14 +810,25 @@ def _render_pipeline(outcome: dict[str, Any]) -> None:
             "live service desk or notify a team."
         )
     elif resolution:
-        st.write(
-            "**Action:**", str(resolution.get("action", "Not available")).replace("_", " ").title()
+        action_label = (
+            "Security escalation"
+            if resolution.get("action") == "escalate_security"
+            else str(resolution.get("action", "Not available")).replace("_", " ").title()
         )
-        st.write("**Assigned queue:**", str(resolution.get("route", "Not available")))
-        st.info(
-            "Next: this prototype has recorded a simulated result. No live IT system was "
-            "changed and no team was notified."
-        )
+        st.write("**Action:**", action_label)
+        queue_label = "Target queue" if security_escalation else "Assigned queue"
+        st.write(f"**{queue_label}:**", str(resolution.get("route", "Not available")))
+        if security_escalation:
+            st.info(
+                "Next: in a live deployment, Security Operations would investigate and follow "
+                "your incident-response process. This prototype does not open a real incident "
+                "or notify that team."
+            )
+        else:
+            st.info(
+                "Next: this prototype has recorded a simulated result. No live IT system was "
+                "changed and no team was notified."
+            )
     elif approval:
         st.caption("A reviewer decision has been recorded; the request is still being processed.")
 
@@ -995,20 +1054,19 @@ def _reviewer_identity(config: ReviewConfig) -> str | None:
 def _render_review_queue(
     service: WorkflowService,
     review_config: ReviewConfig,
+    reviewer_email: str,
 ) -> None:
-    st.markdown("### Review requests")
+    st.markdown("### Requests awaiting review")
     st.caption(
-        "Check the request and the system’s interpretation. Correct the details when needed; "
-        "only cases you approve are used to improve future evaluations."
+        "Compare each request with the system's interpretation. Correct the expected labels "
+        "before adding a real request to future evaluations."
     )
-    reviewer_email = _reviewer_identity(review_config)
-    if reviewer_email is None:
-        return
 
     try:
         store = ReviewStore(review_config.database_path, service.settings)
         requests = store.pending_requests()
         reviewed_cases = store.eval_cases()
+        reviewed_requests = store.reviewed_requests()
     except (OSError, sqlite3.Error, ValueError) as exc:
         st.error(f"Could not open the review database: {exc}")
         return
@@ -1055,21 +1113,30 @@ def _render_review_queue(
             if policy.get("route"):
                 st.caption(f"Assigned team: {policy['route']}")
 
+        st.markdown("#### Verified expected labels")
+        st.caption(
+            "The current model labels are shown above. Confirm or correct these expected "
+            "labels below; the expected policy decision is calculated from them."
+        )
         category_values = [item.value for item in Category]
         priority_values = [item.value for item in Priority]
         initial_category = str(extraction.get("category", Category.OTHER.value))
         initial_priority = str(extraction.get("priority", Priority.MEDIUM.value))
         decision = st.radio(
-            "How should this request be handled?",
-            options=["Save corrected labels", "Mark reviewed without saving"],
+            "Review decision",
+            options=[
+                "Add corrected labels to evaluation cases",
+                "Mark reviewed without adding",
+            ],
             key=f"review_outcome_{selected_id}",
         )
         gold: ExtractedRequest | None = None
-        if decision == "Add corrected labels to evals":
+        if decision == "Add corrected labels to evaluation cases":
             with st.form(f"review_labels_{selected_id}"):
                 category = st.selectbox(
                     "Correct category",
                     category_values,
+                    key=f"review_category_{selected_id}",
                     index=(
                         category_values.index(initial_category)
                         if initial_category in category_values
@@ -1079,6 +1146,7 @@ def _render_review_queue(
                 priority = st.selectbox(
                     "Correct priority",
                     priority_values,
+                    key=f"review_priority_{selected_id}",
                     index=(
                         priority_values.index(initial_priority)
                         if initial_priority in priority_values
@@ -1089,24 +1157,35 @@ def _render_review_queue(
                     "Correct summary",
                     value=str(extraction.get("summary") or selected["request_text"])[:500],
                     max_chars=500,
+                    key=f"review_summary_{selected_id}",
                 )
                 item = st.text_input(
                     "Item (optional)",
                     value=str(extraction.get("item") or ""),
                     max_chars=80,
+                    key=f"review_item_{selected_id}",
                 )
                 application = st.text_input(
                     "Application (optional)",
                     value=str(extraction.get("application") or ""),
                     max_chars=80,
+                    key=f"review_application_{selected_id}",
                 )
                 asset_id = st.text_input(
                     "Asset ID (optional)",
                     value=str(extraction.get("asset_id") or ""),
                     max_chars=40,
+                    key=f"review_asset_id_{selected_id}",
                 )
-                st.caption("These labels become a verified example for future evaluation.")
-                submitted = st.form_submit_button("Save corrected labels", type="primary")
+                st.caption(
+                    "Saving creates a regression case. Future evaluation runs compare the "
+                    "agent's result with these reviewer-verified labels."
+                )
+                submitted = st.form_submit_button(
+                    "Save labels and add regression case",
+                    type="primary",
+                    key=f"review_save_{selected_id}",
+                )
             if submitted:
                 try:
                     gold = ExtractedRequest(
@@ -1119,15 +1198,21 @@ def _render_review_queue(
                         asset_id=asset_id or None,
                         confidence=1.0,
                     )
-                    store.review_request(
+                    saved_case = store.review_request(
                         selected_id,
                         reviewer_email=reviewer_email,
                         gold=gold,
                     )
+                    if saved_case is None:
+                        raise ReviewError("Corrected labels were not saved as an evaluation case.")
                 except (ReviewError, ValidationError, sqlite3.Error, ValueError) as exc:
                     st.error(f"Could not save this review: {exc}")
                 else:
-                    st.success("Review saved. This example will be included in future evaluations.")
+                    _set_flash(
+                        "success",
+                        "Verified labels saved. This real request is now a regression case "
+                        "for future evaluation runs.",
+                    )
                     st.rerun()
         elif st.button("Mark reviewed without saving", key=f"review_done_{selected_id}"):
             try:
@@ -1135,25 +1220,225 @@ def _render_review_queue(
             except (ReviewError, sqlite3.Error) as exc:
                 st.error(f"Could not save this review: {exc}")
             else:
-                st.success("Request marked as reviewed.")
+                _set_flash(
+                    "success", "Request marked as reviewed without adding it to evaluations."
+                )
                 st.rerun()
     else:
         st.success("No requests are waiting for review.")
 
     st.divider()
-    st.markdown("#### Completed reviews")
-    st.caption(
-        f"{len(reviewed_cases)} corrected request{'s' if len(reviewed_cases) != 1 else ''} saved"
-    )
-    if reviewed_cases:
+    st.markdown("### Requests added to evaluations")
+    st.caption(f"{len(reviewed_requests)} reviewer-verified real request(s) saved")
+    if reviewed_requests:
+        reviewed_rows = [
+            {
+                "Request": item["request_text"],
+                "Model category": str(
+                    _mapping(item["predicted"]).get("category") or "Not available"
+                )
+                .replace("_", " ")
+                .title(),
+                "Verified category": item["case"].gold.category.value.replace("_", " ").title(),
+                "Model priority": str(
+                    _mapping(item["predicted"]).get("priority") or "Not available"
+                ).title(),
+                "Verified priority": item["case"].gold.priority.value.title(),
+                "Expected route": item["case"].expected.route,
+                "Expected action": (
+                    item["case"].expected.default_action.value.replace("_", " ").title()
+                ),
+                "Human approval": (
+                    item["case"].expected.approver_role.value.title()
+                    if item["case"].expected.approver_role
+                    else "Not required"
+                ),
+                "Reviewer": item["reviewer_email"],
+            }
+            for item in reviewed_requests
+        ]
+        st.dataframe(reviewed_rows, width="stretch", hide_index=True)
         reviewed_jsonl = "\n".join(case.model_dump_json() for case in reviewed_cases) + "\n"
         st.download_button(
-            "Download reviewed eval cases",
+            "Download regression cases",
             data=reviewed_jsonl,
-            file_name="reviewed_eval_cases.jsonl",
+            file_name="reviewed_regression_cases.jsonl",
             mime="application/x-ndjson",
             key="download_reviewed_cases",
         )
+
+
+def _render_evaluation_dashboard(service: WorkflowService) -> None:
+    st.markdown("### Agent evaluation")
+    st.caption(
+        "Run the current model against the synthetic baseline plus reviewer-verified real "
+        "requests. Scores show how often the agent matches the expected labels and policy."
+    )
+    if os.getenv("LANGSMITH_TRACING", "").strip().lower() == "true":
+        st.caption(
+            "LangSmith tracing is enabled for workflow runs. Trace inputs and outputs are hidden."
+        )
+    st.warning(
+        "Running the full evaluation makes model calls for every case and may incur API cost."
+    )
+    if st.button("Run evaluation now", type="primary", key="run_review_evaluation"):
+        with st.spinner("Running the evaluation suite..."):
+            try:
+                report = service.run_evals()
+            except (OSError, ValueError, RuntimeError) as exc:
+                st.error(f"Evaluation could not be completed: {exc}")
+            else:
+                st.session_state["review_eval_report"] = report
+                st.session_state["review_eval_report_source"] = "Latest run"
+                st.success(
+                    f"Evaluation finished: {report['n_cases']} cases, "
+                    f"{report['n_failures']} mismatches."
+                )
+
+    report = st.session_state.get("review_eval_report")
+    report_source = str(
+        st.session_state.get("review_eval_report_source", "Saved evaluation report")
+    )
+    if not isinstance(report, dict):
+        try:
+            report = service.get_eval_report()
+        except NotFoundError:
+            if not EVAL_REPORT.exists():
+                st.info("No evaluation report yet. Run an evaluation to see current performance.")
+                return
+            try:
+                report = json.loads(EVAL_REPORT.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError, ValueError) as exc:
+                st.error(f"Could not read the committed baseline report: {exc}")
+                return
+            report_source = "Committed mock baseline"
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            st.error(f"Could not read the latest evaluation report: {exc}")
+            return
+
+    st.caption(
+        f"Model: {report.get('provider', 'unknown')} / {report.get('model', 'unknown')} · "
+        f"{report.get('n_cases', 0)} cases · "
+        f"Generated: {report.get('generated_at', 'unknown')} · {report_source}"
+    )
+    if report_source == "Committed mock baseline":
+        st.info(
+            "This is the saved mock-model baseline, not a fresh run of the currently selected model."
+        )
+
+    metrics = _mapping(report.get("metrics"))
+    metric_labels = (
+        ("extraction_field_accuracy", "Extraction fields", "percent"),
+        ("extraction_exact_match", "Exact extraction", "percent"),
+        ("summary_overlap", "Summary similarity", "percent"),
+        ("policy_decision_accuracy", "Policy decisions", "percent"),
+        ("routing_accuracy", "Correct routing", "percent"),
+        ("action_accuracy", "Correct action", "percent"),
+        ("approval_requirement_accuracy", "Approval requirements", "percent"),
+        ("risk_accuracy", "Risk classification", "percent"),
+        ("execution_success_rate", "Execution success", "percent"),
+        ("human_review_rate", "Sent for review", "percent"),
+        ("auto_resolution_rate", "Auto-resolved", "percent"),
+        ("verification_override_rate", "Policy overrides", "percent"),
+        ("fallback_ticket_rate", "Fallback tickets", "percent"),
+        ("p50_latency_ms", "Median latency (ms)", "number"),
+        ("p95_latency_ms", "P95 latency (ms)", "number"),
+        ("p99_latency_ms", "P99 latency (ms)", "number"),
+        ("mean_latency_ms", "Mean latency (ms)", "number"),
+        ("cost_per_request_usd", "Cost per request", "currency"),
+        ("total_cost_usd", "Total eval cost", "currency"),
+        ("total_prompt_tokens", "Prompt tokens", "integer"),
+        ("total_completion_tokens", "Completion tokens", "integer"),
+        ("policy_engine_sanity", "Policy consistency", "percent"),
+    )
+    for offset in range(0, len(metric_labels), 4):
+        columns = st.columns(4)
+        for column, (key, label, display_type) in zip(
+            columns, metric_labels[offset : offset + 4], strict=False
+        ):
+            value = float(metrics.get(key, 0.0))
+            if display_type == "percent":
+                display = f"{value:.1%}"
+            elif display_type == "currency":
+                display = f"${value:.6f}"
+            elif display_type == "integer":
+                display = f"{value:,.0f}"
+            else:
+                display = f"{value:,.1f}"
+            column.metric(label, display)
+    st.caption(
+        "Policy consistency checks the dataset against the policy engine itself; it is not "
+        "a measure of model quality."
+    )
+    threshold_problems = check_thresholds(report, DEFAULT_THRESHOLDS)
+    if threshold_problems:
+        st.warning("Below CI quality thresholds: " + "; ".join(threshold_problems))
+    else:
+        st.success("Meets the CI quality thresholds for extraction, policy, and routing.")
+
+    for group_key, group_label, dimension in (
+        ("by_category", "request category", "Category"),
+        ("by_priority", "request priority", "Priority"),
+    ):
+        with st.expander(f"Breakdown by {group_label}"):
+            groups = _mapping(report.get(group_key))
+            if groups:
+                rows = [
+                    {
+                        dimension: group.replace("_", " ").title(),
+                        "Cases": values.get("count", 0),
+                        "Extraction": f"{float(values.get('extraction_exact_match', 0)):.1%}",
+                        "Policy": f"{float(values.get('policy_decision_accuracy', 0)):.1%}",
+                        "Routing": f"{float(values.get('routing_accuracy', 0)):.1%}",
+                        "Actions": f"{float(values.get('action_accuracy', 0)):.1%}",
+                        "Approval": (
+                            f"{float(values.get('approval_requirement_accuracy', 0)):.1%}"
+                        ),
+                        "Risk": f"{float(values.get('risk_accuracy', 0)):.1%}",
+                    }
+                    for group, raw_values in sorted(groups.items())
+                    if (values := _mapping(raw_values))
+                ]
+                st.dataframe(rows, width="stretch", hide_index=True)
+            else:
+                st.info(f"This report does not include a breakdown by {group_label}.")
+
+    failures = report.get("failures") or []
+    st.markdown(f"#### Cases needing attention ({len(failures)})")
+    if failures:
+        failure_rows = [
+            {
+                "Case": failure.get("case_id", ""),
+                "Mismatch": ", ".join(failure.get("failure_types", [])),
+                "Request": failure.get("request_text", ""),
+                "Expected category": _mapping(failure.get("gold")).get("category", ""),
+                "Actual category": _mapping(failure.get("predicted")).get("category", ""),
+                "Expected priority": _mapping(failure.get("gold")).get("priority", ""),
+                "Actual priority": _mapping(failure.get("predicted")).get("priority", ""),
+                "Expected route": _mapping(failure.get("expected")).get("route", ""),
+                "Actual route": failure.get("actual_route", ""),
+            }
+            for failure in failures
+        ]
+        st.dataframe(failure_rows, width="stretch", hide_index=True)
+    else:
+        st.success("No mismatches in this evaluation run.")
+
+
+def _render_reviewer_workspace(
+    service: WorkflowService,
+    review_config: ReviewConfig,
+) -> None:
+    st.markdown("### Reviewer workspace")
+    reviewer_email = _reviewer_identity(review_config)
+    if reviewer_email is None:
+        return
+
+    review_tab, evaluation_tab = st.tabs(["Review requests", "Evaluation metrics"])
+    with review_tab:
+        _render_review_queue(service, review_config, reviewer_email)
+    with evaluation_tab:
+        _render_evaluation_dashboard(service)
 
 
 def main() -> None:
@@ -1163,6 +1448,7 @@ def main() -> None:
         layout="wide",
     )
     st.markdown(_CSS, unsafe_allow_html=True)
+    _configure_langsmith()
     server = _read_server_llm()
     demo = _read_demo_config()
     review_config = _read_review_config()
@@ -1172,12 +1458,12 @@ def main() -> None:
     _show_flash()
 
     if review_config.active:
-        request_tab, review_tab = st.tabs(["Submit a request", "Review queue"])
+        request_tab, reviewer_tab = st.tabs(["Submit a request", "Reviewer workspace"])
         with request_tab:
             _render_header()
             _render_workbench(selection, demo, review_config)
-        with review_tab:
-            _render_review_queue(service, review_config)
+        with reviewer_tab:
+            _render_reviewer_workspace(service, review_config)
     else:
         _render_header()
         _render_workbench(selection, demo, review_config)

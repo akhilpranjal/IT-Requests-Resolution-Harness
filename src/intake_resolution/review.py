@@ -229,6 +229,47 @@ class ReviewStore:
             connection.close()
         return [EvalCase.model_validate_json(row["case_json"]) for row in rows]
 
+    def reviewed_requests(self) -> list[dict[str, Any]]:
+        if not self.path.exists():
+            return []
+        connection = self._connect()
+        try:
+            rows = connection.execute(
+                """
+                SELECT observed_requests.request_id, observed_requests.submitted_at,
+                       observed_requests.requester_email, observed_requests.request_text,
+                       observed_requests.provider, observed_requests.model,
+                       observed_requests.outcome_json, observed_requests.reviewer_email,
+                       observed_requests.reviewed_at, reviewed_eval_cases.case_json
+                FROM observed_requests
+                JOIN reviewed_eval_cases USING (request_id)
+                ORDER BY observed_requests.reviewed_at DESC, observed_requests.request_id
+                """
+            ).fetchall()
+        finally:
+            connection.close()
+
+        reviewed: list[dict[str, Any]] = []
+        for row in rows:
+            case = EvalCase.model_validate_json(row["case_json"])
+            outcome = json.loads(row["outcome_json"])
+            state = outcome.get("state", {})
+            reviewed.append(
+                {
+                    "request_id": row["request_id"],
+                    "submitted_at": row["submitted_at"],
+                    "requester_email": row["requester_email"],
+                    "request_text": row["request_text"],
+                    "provider": row["provider"],
+                    "model": row["model"],
+                    "reviewer_email": row["reviewer_email"],
+                    "reviewed_at": row["reviewed_at"],
+                    "predicted": state.get("extraction", {}),
+                    "case": case,
+                }
+            )
+        return reviewed
+
 
 def load_evaluation_cases(settings: Settings) -> list[EvalCase]:
     """Load the synthetic baseline plus all human-reviewed production cases."""
