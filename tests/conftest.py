@@ -24,7 +24,7 @@ def settings(tmp_path: Path) -> Settings:
         audit_path=tmp_path / "audit.jsonl",
         checkpoint_path=Path(":memory:"),
         eval_cases_path=REPO_ROOT / "data" / "eval_cases.jsonl",
-        regressions_path=tmp_path / "regressions.jsonl",
+        review_db_path=tmp_path / "review_queue.sqlite",
         eval_report_path=tmp_path / "eval_report.json",
     )
 

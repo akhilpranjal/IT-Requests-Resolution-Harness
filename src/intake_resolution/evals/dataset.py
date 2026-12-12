@@ -1,9 +1,4 @@
-"""Synthetic, labeled intake dataset.
-
-The generator is deterministic. It intentionally includes a few ambiguous requests
-(VPN login vs. identity, a software-license question, low-confidence requests) so the
-eval suite has realistic failures to promote into regression cases.
-"""
+"""Synthetic, labeled intake dataset and reviewed-case merge helpers."""
 
 from __future__ import annotations
 
@@ -569,13 +564,13 @@ def load_cases(path: Path) -> list[EvalCase]:
 
 def combine_cases(
     base_cases: list[EvalCase],
-    regressions: list[EvalCase],
+    supplemental_cases: list[EvalCase],
 ) -> list[EvalCase]:
-    """Merge regression cases into the base set, deduplicated by case_id."""
-    by_id = {case.case_id: case for case in regressions}
+    """Merge supplemental labeled cases into the base set, deduplicated by case_id."""
+    by_id = {case.case_id: case for case in supplemental_cases}
     combined = [by_id.get(case.case_id, case) for case in base_cases]
     seen = {case.case_id for case in combined}
-    combined.extend(case for case in regressions if case.case_id not in seen)
+    combined.extend(case for case in supplemental_cases if case.case_id not in seen)
     return combined
 
 

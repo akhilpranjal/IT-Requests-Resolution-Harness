@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from intake_resolution.config import Settings
+from intake_resolution.config import Settings, normalize_gemini_base_url
 
 
 @pytest.mark.parametrize(
@@ -53,6 +53,29 @@ def test_from_env_defaults_to_the_gemini_endpoint(monkeypatch: pytest.MonkeyPatc
 
     assert settings.llm_provider == "google"
     assert settings.llm_model == "gemini-2.5-flash"
+    assert settings.llm_base_url == "https://generativelanguage.googleapis.com/v1beta/openai"
+
+
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "https://googleapis.com",
+        "https://googleapis.com/chat/completions",
+        "https://generativelanguage.googleapis.com",
+    ],
+)
+def test_gemini_base_url_normalizes_common_misconfigurations(base_url: str) -> None:
+    assert normalize_gemini_base_url(base_url) == (
+        "https://generativelanguage.googleapis.com/v1beta/openai"
+    )
+
+
+def test_from_env_normalizes_googleapis_host_only_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "google")
+    monkeypatch.setenv("LLM_BASE_URL", "https://googleapis.com")
+
+    settings = Settings.from_env()
+
     assert settings.llm_base_url == "https://generativelanguage.googleapis.com/v1beta/openai"
 
 

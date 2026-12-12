@@ -17,18 +17,30 @@ import hashlib
 import html
 import json
 import os
+import sqlite3
 import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import streamlit as st
 from pydantic import ValidationError
 
-from intake_resolution.config import Settings
+from intake_resolution.config import Settings, normalize_gemini_base_url
 from intake_resolution.graph import memory_checkpointer
-from intake_resolution.models import EMAIL_RE, Action, ApprovalDecision, Role, role_rank
+from intake_resolution.models import (
+    EMAIL_RE,
+    Action,
+    ApprovalDecision,
+    Category,
+    ExtractedRequest,
+    Priority,
+    Role,
+    role_rank,
+)
+from intake_resolution.review import ReviewError, ReviewStore
 from intake_resolution.service import (
     ApprovalNotAllowed,
     NotFoundError,
@@ -152,6 +164,19 @@ class DemoConfig:
 
 
 @dataclass(frozen=True)
+class ReviewConfig:
+    enabled: bool
+    database_path: Path
+    reviewer_emails: frozenset[str]
+    oidc_configured: bool
+    oidc_provider: str | None = None
+
+    @property
+    def active(self) -> bool:
+        return self.enabled and self.oidc_configured and bool(self.reviewer_emails)
+
+
+@dataclass(frozen=True)
 class ModelSelection:
     """The provider settings chosen for this browser session."""
 
@@ -213,6 +238,56 @@ def _read_demo_config() -> DemoConfig:
     )
 
 
+def _read_review_config() -> ReviewConfig:
+    data = _secret_data()
+    review = _mapping(data.get("review"))
+    auth = _mapping(data.get("auth"))
+    raw_emails = review.get("reviewer_emails", os.getenv("REVIEWER_EMAILS", ""))
+    if isinstance(raw_emails, str):
+        reviewer_emails = frozenset(
+            item.strip().lower() for item in raw_emails.split(",") if item.strip()
+        )
+    elif isinstance(raw_emails, (list, tuple)):
+        reviewer_emails = frozenset(str(item).strip().lower() for item in raw_emails if item)
+    else:
+        reviewer_emails = frozenset()
+
+    auth_fields = {"redirect_uri", "cookie_secret"}
+    provider_fields = {"client_id", "client_secret", "server_metadata_url"}
+    oidc_configured = auth_fields.issubset(auth) and provider_fields.issubset(auth)
+    oidc_provider = None
+    if not oidc_configured and auth_fields.issubset(auth):
+        for name, value in auth.items():
+            provider = _mapping(value)
+            if provider_fields.issubset(provider):
+                oidc_configured = True
+                oidc_provider = str(name)
+                break
+
+    raw_enabled = review.get("enabled", os.getenv("REVIEW_QUEUE_ENABLED", "false"))
+    enabled = raw_enabled is True or str(raw_enabled).strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    configured_path = _first(
+        review.get("database_path"),
+        os.getenv("REVIEW_DB_PATH"),
+        str(REPO_ROOT / "runtime" / "review_queue.sqlite"),
+    )
+    database_path = Path(configured_path)
+    if not database_path.is_absolute():
+        database_path = REPO_ROOT / database_path
+    return ReviewConfig(
+        enabled=enabled,
+        database_path=database_path,
+        reviewer_emails=reviewer_emails,
+        oidc_configured=oidc_configured,
+        oidc_provider=oidc_provider,
+    )
+
+
 def _read_server_llm() -> ServerLLM:
     """Resolve the app owner's model key from Streamlit secrets or the environment."""
     data = _secret_data()
@@ -257,9 +332,15 @@ def _read_server_llm() -> ServerLLM:
         data.get("LLM_BASE_URL"),
         os.getenv("LLM_BASE_URL"),
     )
+    google_hosts = {
+        "googleapis.com",
+        "www.googleapis.com",
+        "generativelanguage.googleapis.com",
+    }
+    base_host = urlsplit(base_url).hostname if base_url else None
     is_gemini = (
         provider in {"gemini", "google"}
-        or "generativelanguage.googleapis.com" in base_url
+        or base_host in google_hosts
         or (
             not provider
             and not base_url
@@ -270,7 +351,7 @@ def _read_server_llm() -> ServerLLM:
     )
     if is_gemini:
         model = model or GEMINI_DEFAULT_MODEL
-        base_url = base_url or GEMINI_BASE_URL
+        base_url = normalize_gemini_base_url(base_url or GEMINI_BASE_URL)
     else:
         model = model or DEFAULT_MODEL
         base_url = base_url or DEFAULT_BASE_URL
@@ -285,14 +366,22 @@ def _ensure_workdir() -> Path:
     return workdir
 
 
-def _build_settings(workdir: Path, selection: ModelSelection) -> Settings:
+def _build_settings(
+    workdir: Path,
+    selection: ModelSelection,
+    review_config: ReviewConfig,
+) -> Settings:
     return Settings(
         data_dir=workdir,
         audit_path=workdir / "audit.jsonl",
         checkpoint_path=Path(":memory:"),
         eval_cases_path=REPO_ROOT / "data" / "eval_cases.jsonl",
-        regressions_path=workdir / "regressions.jsonl",
-        eval_report_path=EVAL_REPORT,
+        review_db_path=review_config.database_path,
+        eval_report_path=(
+            review_config.database_path.with_name("review_eval_report.json")
+            if review_config.active
+            else EVAL_REPORT
+        ),
         llm_provider=selection.provider,
         llm_model=selection.model,
         llm_base_url=selection.base_url or DEFAULT_BASE_URL,
@@ -304,7 +393,7 @@ def _build_settings(workdir: Path, selection: ModelSelection) -> Settings:
     )
 
 
-def _fingerprint(selection: ModelSelection) -> str:
+def _fingerprint(selection: ModelSelection, review_config: ReviewConfig) -> str:
     key_digest = (
         hashlib.sha256(selection.api_key.encode("utf-8")).hexdigest() if selection.api_key else ""
     )
@@ -315,14 +404,19 @@ def _fingerprint(selection: ModelSelection) -> str:
             "base_url": selection.base_url,
             "key": key_digest,
             "max_chars": selection.max_chars,
+            "review_db_path": str(review_config.database_path),
         },
         sort_keys=True,
     )
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
-def _ensure_service(workdir: Path, selection: ModelSelection) -> WorkflowService:
-    fingerprint = _fingerprint(selection)
+def _ensure_service(
+    workdir: Path,
+    selection: ModelSelection,
+    review_config: ReviewConfig,
+) -> WorkflowService:
+    fingerprint = _fingerprint(selection, review_config)
     service = st.session_state.get("service")
     if (
         isinstance(service, WorkflowService)
@@ -334,7 +428,7 @@ def _ensure_service(workdir: Path, selection: ModelSelection) -> WorkflowService
         with contextlib.suppress(Exception):
             service.close()
     service = WorkflowService(
-        _build_settings(workdir, selection),
+        _build_settings(workdir, selection, review_config),
         checkpointer=memory_checkpointer(),
     )
     st.session_state["service"] = service
@@ -496,9 +590,12 @@ def _resolve_model(
         )
     resolved_model = model.strip() or server.model
     resolved_base = (base_url.strip() or server.base_url).rstrip("/")
-    if key.startswith(("AIza", "AQ.")) and resolved_base == DEFAULT_BASE_URL:
-        resolved_model = GEMINI_DEFAULT_MODEL
-        resolved_base = GEMINI_BASE_URL
+    if key.startswith(("AIza", "AQ.")):
+        if resolved_base == DEFAULT_BASE_URL:
+            resolved_model = GEMINI_DEFAULT_MODEL
+            resolved_base = GEMINI_BASE_URL
+        else:
+            resolved_base = normalize_gemini_base_url(resolved_base)
     return ModelSelection(
         "openai",
         resolved_model,
@@ -542,7 +639,34 @@ def _pick_sample(samples: list[dict[str, str]]) -> None:
     st.session_state["sample_select"] = None
 
 
-def _submit_request(selection: ModelSelection, demo: DemoConfig) -> None:
+def _record_review_observation(
+    service: WorkflowService,
+    outcome: WorkflowOutcome,
+    review_config: ReviewConfig,
+    *,
+    requester_email: str,
+    request_text: str,
+) -> str | None:
+    if not review_config.active:
+        return None
+    try:
+        ReviewStore(review_config.database_path, service.settings).record_request(
+            outcome,
+            requester_email=requester_email,
+            request_text=request_text,
+            provider=service.provider.name,
+            model=service.provider.model,
+        )
+    except (OSError, sqlite3.Error) as exc:
+        return f"Request processed, but it could not be saved to the review queue: {exc}"
+    return None
+
+
+def _submit_request(
+    selection: ModelSelection,
+    demo: DemoConfig,
+    review_config: ReviewConfig,
+) -> None:
     service = st.session_state.get("service")
     if not isinstance(service, WorkflowService):
         _set_flash("error", "Service unavailable. Try again.")
@@ -585,12 +709,21 @@ def _submit_request(selection: ModelSelection, demo: DemoConfig) -> None:
     except (WorkflowError, ValidationError, ValueError) as exc:
         _set_flash("error", f"Could not process the request: {exc}")
         return
+    review_error = _record_review_observation(
+        service,
+        outcome,
+        review_config,
+        requester_email=email,
+        request_text=text,
+    )
     st.session_state["current"] = _outcome_dict(outcome)
     st.session_state["session_requests"] = int(st.session_state.get("session_requests", 0)) + 1
     if selection.shared:
         st.session_state["shared_calls"] = int(st.session_state.get("shared_calls", 0)) + 1
     _reset_approval_state()
-    if outcome.status == "pending_approval":
+    if review_error:
+        _set_flash("warning", review_error)
+    elif outcome.status == "pending_approval":
         _set_flash("info", "Request submitted for review.")
     elif outcome.status == "resolved":
         _set_flash("success", "Request resolved.")
@@ -598,7 +731,7 @@ def _submit_request(selection: ModelSelection, demo: DemoConfig) -> None:
         _set_flash("info", f"Request {outcome.status.replace('_', ' ')}.")
 
 
-def _resume_request(selection: ModelSelection) -> None:
+def _resume_request(selection: ModelSelection, review_config: ReviewConfig) -> None:
     service = st.session_state.get("service")
     current = st.session_state.get("current")
     if not isinstance(service, WorkflowService) or not isinstance(current, dict):
@@ -629,13 +762,27 @@ def _resume_request(selection: ModelSelection) -> None:
     except (NotFoundError, WorkflowError) as exc:
         _set_flash("error", str(exc))
         return
+    state = outcome.state
+    review_error = _record_review_observation(
+        service,
+        outcome,
+        review_config,
+        requester_email=str(state.get("requester_email", "")),
+        request_text=str(state.get("request_text", "")),
+    )
     st.session_state["current"] = _outcome_dict(outcome)
     _reset_approval_state()
-    _set_flash("success", "Decision recorded.")
+    if review_error:
+        _set_flash("warning", review_error)
+    else:
+        _set_flash("success", "Decision recorded.")
 
 
 def _render_submit_card(
-    service: WorkflowService, selection: ModelSelection, demo: DemoConfig
+    service: WorkflowService,
+    selection: ModelSelection,
+    demo: DemoConfig,
+    review_config: ReviewConfig,
 ) -> None:
     with st.container(border=True):
         st.markdown("#### New request")
@@ -657,7 +804,7 @@ def _render_submit_card(
             key="submit_request",
             width="stretch",
             on_click=_submit_request,
-            args=(selection, demo),
+            args=(selection, demo, review_config),
         )
         st.divider()
         samples = service.demo_samples()
@@ -809,7 +956,12 @@ def _render_pipeline(outcome: dict[str, Any]) -> None:
             st.caption(f"Ticket {ticket_id}")
 
 
-def _render_approval(selection: ModelSelection, demo: DemoConfig, outcome: dict[str, Any]) -> None:
+def _render_approval(
+    selection: ModelSelection,
+    demo: DemoConfig,
+    outcome: dict[str, Any],
+    review_config: ReviewConfig,
+) -> None:
     payload = _mapping(outcome.get("interrupt"))
     required_raw = str(payload.get("required_role") or "reviewer")
     acting_raw = str(st.session_state.get("acting_role", "employee"))
@@ -868,7 +1020,7 @@ def _render_approval(selection: ModelSelection, demo: DemoConfig, outcome: dict[
         width="stretch",
         disabled=not can_approve,
         on_click=_resume_request,
-        args=(selection,),
+        args=(selection, review_config),
     )
     if selection.shared:
         used = int(st.session_state.get("shared_calls", 0))
@@ -877,7 +1029,10 @@ def _render_approval(selection: ModelSelection, demo: DemoConfig, outcome: dict[
 
 
 def _render_pipeline_card(
-    service: WorkflowService, selection: ModelSelection, demo: DemoConfig
+    service: WorkflowService,
+    selection: ModelSelection,
+    demo: DemoConfig,
+    review_config: ReviewConfig,
 ) -> None:
     with st.container(border=True):
         st.markdown("#### Request")
@@ -888,17 +1043,20 @@ def _render_pipeline_card(
         _render_pipeline(outcome)
         if outcome.get("interrupt"):
             st.divider()
-            _render_approval(selection, demo, outcome)
+            _render_approval(selection, demo, outcome, review_config)
 
 
 def _render_workbench(
-    service: WorkflowService, selection: ModelSelection, demo: DemoConfig
+    service: WorkflowService,
+    selection: ModelSelection,
+    demo: DemoConfig,
+    review_config: ReviewConfig,
 ) -> None:
     left, right = st.columns([0.8, 1.5], gap="large")
     with left:
-        _render_submit_card(service, selection, demo)
+        _render_submit_card(service, selection, demo, review_config)
     with right:
-        _render_pipeline_card(service, selection, demo)
+        _render_pipeline_card(service, selection, demo, review_config)
 
 
 def _request_label(requests_by_id: Mapping[str, Mapping[str, Any]], request_id: str) -> str:
@@ -915,6 +1073,217 @@ def _render_verification(result: Mapping[str, Any]) -> None:
     broken = result.get("broken_at")
     reason = result.get("reason") or "unknown reason"
     st.error(f"Chain broken at event {broken} · {reason}")
+
+
+def _reviewer_identity(config: ReviewConfig) -> str | None:
+    if not config.enabled:
+        st.info(
+            "The shared review queue is disabled. Enable it in Streamlit secrets to collect requests."
+        )
+        return None
+    if not config.reviewer_emails:
+        st.error("Review queue access is disabled until reviewer_emails are configured.")
+        return None
+    if not config.oidc_configured:
+        st.error("Review queue access is disabled until an OIDC provider is configured.")
+        return None
+    if not st.user.is_logged_in:
+        st.button(
+            "Sign in to review requests",
+            type="primary",
+            on_click=st.login,
+            args=(config.oidc_provider,) if config.oidc_provider else (),
+            key="review_login",
+        )
+        return None
+
+    email = str(st.user.get("email", "")).strip().lower()
+    if email not in config.reviewer_emails:
+        st.error("Your signed-in account is not on the reviewer allowlist.")
+        st.button("Sign out", on_click=st.logout, key="review_unauthorized_logout")
+        return None
+
+    st.caption(f"Signed in as reviewer: {email}")
+    st.button("Sign out", on_click=st.logout, key="review_logout")
+    return email
+
+
+def _render_review_queue(
+    service: WorkflowService,
+    review_config: ReviewConfig,
+) -> None:
+    st.markdown("#### Review real requests")
+    st.caption(
+        "Only explicitly reviewed cases are added to future eval runs. "
+        "Requests are stored in the shared review database."
+    )
+    reviewer_email = _reviewer_identity(review_config)
+    if reviewer_email is None:
+        return
+
+    try:
+        store = ReviewStore(review_config.database_path, service.settings)
+        requests = store.pending_requests()
+        reviewed_cases = store.eval_cases()
+    except (OSError, sqlite3.Error, ValueError) as exc:
+        st.error(f"Could not open the review database: {exc}")
+        return
+
+    st.metric("Waiting for review", len(requests))
+    if requests:
+        request_ids = [str(item["request_id"]) for item in requests]
+        selected_id = st.selectbox(
+            "Request to review",
+            options=request_ids,
+            format_func=lambda request_id: next(
+                (
+                    f"{request_id} · {item['requester_email']} · {str(item['request_text'])[:55]}"
+                    for item in requests
+                    if item["request_id"] == request_id
+                ),
+                request_id,
+            ),
+            key="review_request_id",
+        )
+        selected = next(item for item in requests if item["request_id"] == selected_id)
+        state = _mapping(selected.get("state"))
+        with st.container(border=True):
+            st.caption(
+                f"{selected['submitted_at']} · {selected['provider']} / "
+                f"{selected['model']} · {selected['status']}"
+            )
+            st.markdown("**Request**")
+            st.write(selected["request_text"])
+            if state.get("error"):
+                st.warning(f"Model/workflow error: {state['error']}")
+            st.markdown("**What the workflow produced**")
+            st.json(
+                {
+                    "extraction": state.get("extraction"),
+                    "proposal": state.get("proposal"),
+                    "policy": state.get("policy"),
+                    "verification": state.get("verification"),
+                    "resolution": state.get("resolution"),
+                }
+            )
+
+        extraction = _mapping(state.get("extraction"))
+        category_values = [item.value for item in Category]
+        priority_values = [item.value for item in Priority]
+        initial_category = str(extraction.get("category", Category.OTHER.value))
+        initial_priority = str(extraction.get("priority", Priority.MEDIUM.value))
+        decision = st.radio(
+            "Review outcome",
+            options=["Add corrected labels to evals", "Mark reviewed; do not add"],
+            key=f"review_outcome_{selected_id}",
+        )
+        gold: ExtractedRequest | None = None
+        if decision == "Add corrected labels to evals":
+            with st.form(f"review_labels_{selected_id}"):
+                category = st.selectbox(
+                    "Correct category",
+                    category_values,
+                    index=(
+                        category_values.index(initial_category)
+                        if initial_category in category_values
+                        else category_values.index(Category.OTHER.value)
+                    ),
+                )
+                priority = st.selectbox(
+                    "Correct priority",
+                    priority_values,
+                    index=(
+                        priority_values.index(initial_priority)
+                        if initial_priority in priority_values
+                        else priority_values.index(Priority.MEDIUM.value)
+                    ),
+                )
+                summary = st.text_input(
+                    "Correct summary",
+                    value=str(extraction.get("summary") or selected["request_text"])[:500],
+                    max_chars=500,
+                )
+                item = st.text_input(
+                    "Item (optional)",
+                    value=str(extraction.get("item") or ""),
+                    max_chars=80,
+                )
+                application = st.text_input(
+                    "Application (optional)",
+                    value=str(extraction.get("application") or ""),
+                    max_chars=80,
+                )
+                asset_id = st.text_input(
+                    "Asset ID (optional)",
+                    value=str(extraction.get("asset_id") or ""),
+                    max_chars=40,
+                )
+                st.caption(
+                    "The case uses full confidence for its expected policy label; "
+                    "the model's actual confidence is still evaluated."
+                )
+                submitted = st.form_submit_button("Save reviewed eval case", type="primary")
+            if submitted:
+                try:
+                    gold = ExtractedRequest(
+                        requester=str(selected["requester_email"]),
+                        category=Category(category),
+                        priority=Priority(priority),
+                        summary=summary,
+                        item=item or None,
+                        application=application or None,
+                        asset_id=asset_id or None,
+                        confidence=1.0,
+                    )
+                    store.review_request(
+                        selected_id,
+                        reviewer_email=reviewer_email,
+                        gold=gold,
+                    )
+                except (ReviewError, ValidationError, sqlite3.Error, ValueError) as exc:
+                    st.error(f"Could not save this review: {exc}")
+                else:
+                    st.success("Reviewed case saved. It will be included in future eval runs.")
+                    st.rerun()
+        elif st.button("Mark reviewed without adding", key=f"review_done_{selected_id}"):
+            try:
+                store.review_request(selected_id, reviewer_email=reviewer_email, gold=None)
+            except (ReviewError, sqlite3.Error) as exc:
+                st.error(f"Could not save this review: {exc}")
+            else:
+                st.success("Request marked as reviewed.")
+                st.rerun()
+    else:
+        st.success("No requests are waiting for review.")
+
+    st.divider()
+    st.markdown(f"#### Reviewed eval cases · {len(reviewed_cases)}")
+    if reviewed_cases:
+        reviewed_jsonl = "\n".join(case.model_dump_json() for case in reviewed_cases) + "\n"
+        st.download_button(
+            "Download reviewed eval cases",
+            data=reviewed_jsonl,
+            file_name="reviewed_eval_cases.jsonl",
+            mime="application/x-ndjson",
+            key="download_reviewed_cases",
+        )
+        if st.button("Run eval suite including reviewed cases", key="run_review_evals"):
+            with st.spinner("Running the eval suite..."):
+                try:
+                    report = service.run_evals()
+                except (OSError, ValueError, sqlite3.Error) as exc:
+                    st.error(f"Evaluation failed: {exc}")
+                else:
+                    metrics = _mapping(report.get("metrics"))
+                    st.success(
+                        f"Evaluated {report.get('n_cases', 0)} cases; "
+                        f"{report.get('n_failures', 0)} cases have mismatches."
+                    )
+                    st.caption(
+                        f"Extraction {_pct(metrics.get('extraction_field_accuracy'))} · "
+                        f"routing {_pct(metrics.get('routing_accuracy'))} · "
+                        f"P95 {metrics.get('p95_latency_ms', '—')} ms"
+                    )
 
 
 def _render_audit(service: WorkflowService) -> None:
@@ -973,7 +1342,13 @@ def _render_metrics(service: WorkflowService) -> None:
     st.markdown("#### Model quality")
     try:
         report = service.get_eval_report()
-    except (NotFoundError, OSError, json.JSONDecodeError) as exc:
+    except NotFoundError:
+        try:
+            report = json.loads(EVAL_REPORT.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            st.info(f"No eval report is available: {exc}")
+            return
+    except (OSError, json.JSONDecodeError) as exc:
         st.info(f"No eval report is available: {exc}")
         return
     metrics = _mapping(report.get("metrics"))
@@ -1088,19 +1463,22 @@ def main() -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
     server = _read_server_llm()
     demo = _read_demo_config()
+    review_config = _read_review_config()
     workdir = _ensure_workdir()
     selection = _render_sidebar(server, demo)
-    service = _ensure_service(workdir, selection)
+    service = _ensure_service(workdir, selection, review_config)
     _render_header()
     _show_flash()
 
-    requests_tab, quality_tab, audit_tab, access_tab = st.tabs(
-        ["Requests", "Quality", "Audit", "Access"]
+    requests_tab, quality_tab, review_tab, audit_tab, access_tab = st.tabs(
+        ["Requests", "Quality", "Review", "Audit", "Access"]
     )
     with requests_tab:
-        _render_workbench(service, selection, demo)
+        _render_workbench(service, selection, demo, review_config)
     with quality_tab:
         _render_metrics(service)
+    with review_tab:
+        _render_review_queue(service, review_config)
     with audit_tab:
         _render_audit(service)
     with access_tab:

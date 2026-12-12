@@ -246,20 +246,14 @@ class WorkflowService:
         self,
         *,
         limit: int | None = None,
-        promote_failures: bool = False,
     ) -> dict[str, Any]:
-        from .evals.dataset import combine_cases, load_cases
-        from .evals.regressions import RegressionStore
         from .evals.runner import run_evals, sample_cases, write_report
+        from .review import load_evaluation_cases
 
         with self._eval_lock:
-            cases = load_cases(self.settings.eval_cases_path)
-            regressions = RegressionStore(self.settings.regressions_path)
-            cases = combine_cases(cases, regressions.load())
+            cases = load_evaluation_cases(self.settings)
             if limit is not None and limit > 0:
                 cases = sample_cases(cases, limit)
             report = run_evals(cases, self.settings, provider=self.provider)
-            if promote_failures:
-                report["regressions_promoted"] = regressions.promote(report["failures"])
             write_report(report, self.settings.eval_report_path)
             return report

@@ -6,8 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     DATA_DIR=/app/runtime \
+    REVIEW_DB_PATH=/app/runtime/review_queue.sqlite \
     EVAL_CASES_PATH=/app/data/eval_cases.jsonl \
-    REGRESSIONS_PATH=/app/data/regressions.jsonl \
     EVAL_REPORT_PATH=/app/data/eval_report.json \
     PORT=8000
 
@@ -18,8 +18,8 @@ COPY pyproject.toml README.md ./
 COPY src ./src
 RUN pip install .
 
-# Committed demo artifacts: the eval dataset, baseline report and regression cases.
-COPY data/eval_cases.jsonl data/regressions.jsonl data/eval_report.json ./data/
+# Committed demo artifacts: the eval dataset and baseline report.
+COPY data/eval_cases.jsonl data/eval_report.json ./data/
 
 # Run as a non-root user. /app/runtime holds the audit log and checkpoints.
 RUN useradd --create-home --uid 10001 app \

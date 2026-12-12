@@ -10,6 +10,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+import streamlit_app
+
 APP = Path(__file__).resolve().parents[1] / "streamlit_app.py"
 
 _ENV_VARS = (
@@ -23,6 +25,9 @@ _ENV_VARS = (
     "GEMINI_MODEL",
     "SHARED_KEY_SESSION_LIMIT",
     "SHARED_KEY_MAX_CHARS",
+    "REVIEW_DB_PATH",
+    "REVIEW_QUEUE_ENABLED",
+    "REVIEWER_EMAILS",
 )
 
 
@@ -64,6 +69,50 @@ def test_configured_gemini_key_is_used_automatically(monkeypatch) -> None:
     assert settings.llm_json_mode is False
     assert len(at.radio) == 0
     assert any("Gemini" in caption.value for caption in at.sidebar.caption)
+
+
+def test_malformed_gemini_host_is_normalized(monkeypatch) -> None:
+    clear_model_env(monkeypatch)
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("LLM_API_KEY", "AIza-test-key")
+    monkeypatch.setenv("LLM_BASE_URL", "https://googleapis.com")
+    monkeypatch.setenv("LLM_MODEL", "gemini-2.5-flash")
+
+    at = app()
+
+    assert not at.exception
+    settings = at.session_state["service"].settings
+    assert settings.llm_base_url == ("https://generativelanguage.googleapis.com/v1beta/openai")
+
+
+def test_review_queue_requires_enabled_oidc_and_allowlisted_reviewer(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(
+        streamlit_app,
+        "_secret_data",
+        lambda: {
+            "review": {
+                "enabled": True,
+                "database_path": str(tmp_path / "reviews.sqlite"),
+                "reviewer_emails": ["reviewer@example.com"],
+            },
+            "auth": {
+                "redirect_uri": "https://example.com/oauth2callback",
+                "cookie_secret": "local-test-secret",
+                "client_id": "client-id",
+                "client_secret": "client-secret",
+                "server_metadata_url": "https://accounts.google.com/.well-known/openid-configuration",
+            },
+        },
+    )
+
+    config = streamlit_app._read_review_config()
+
+    assert config.active is True
+    assert config.database_path == tmp_path / "reviews.sqlite"
+    assert config.reviewer_emails == frozenset({"reviewer@example.com"})
 
 
 def test_submit_and_approve_a_vpn_request(monkeypatch) -> None:

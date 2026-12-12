@@ -227,7 +227,7 @@ def test_sqlite_checkpoint_survives_a_service_restart(settings: Settings) -> Non
         audit_path=settings.audit_path,
         checkpoint_path=Path(settings.data_dir) / "checkpoints.sqlite",
         eval_cases_path=settings.eval_cases_path,
-        regressions_path=settings.regressions_path,
+        review_db_path=settings.review_db_path,
         eval_report_path=settings.eval_report_path,
     )
 

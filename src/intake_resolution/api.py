@@ -251,12 +251,11 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
     @app.post("/evals/run")
     def run_evals(
         limit: int | None = Query(default=None, ge=1, le=500),
-        promote_failures: bool = Query(default=False),
         role: Role = Depends(require_admin),
         svc: WorkflowService = Depends(get_service),
     ) -> dict:
         try:
-            return svc.run_evals(limit=limit, promote_failures=promote_failures)
+            return svc.run_evals(limit=limit)
         except FileNotFoundError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:

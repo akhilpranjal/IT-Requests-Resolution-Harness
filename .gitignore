@@ -9,13 +9,16 @@ htmlcov/
 *.egg-info/
 dist/
 build/
+runtime/
 .DS_Store
 
 # Streamlit secrets (never commit real keys)
 .streamlit/secrets.toml
 
-# Runtime state (the eval dataset, report and regression cases are committed on purpose)
+# Runtime state (the baseline eval dataset is committed on purpose)
 data/audit.jsonl
 data/checkpoints.sqlite
 data/checkpoints.sqlite-*
+data/review_queue.sqlite*
+data/review_eval_report.json
 data/eval_report.ci.json

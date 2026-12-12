@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -63,6 +64,22 @@ DEFAULT_SENSITIVE_APPS = (
     "finance_reporting",
 )
 
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+_GOOGLE_API_HOSTS = {"googleapis.com", "www.googleapis.com", "generativelanguage.googleapis.com"}
+
+
+def normalize_gemini_base_url(base_url: str) -> str:
+    """Return Google's OpenAI-compatible API base, correcting common host-only URLs."""
+    parsed = urlsplit(base_url.strip())
+    if parsed.hostname not in _GOOGLE_API_HOSTS:
+        return base_url.rstrip("/")
+    if (
+        parsed.hostname == "generativelanguage.googleapis.com"
+        and parsed.path.rstrip("/") == "/v1beta/openai"
+    ):
+        return base_url.rstrip("/")
+    return GEMINI_BASE_URL
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -85,7 +102,7 @@ class Settings:
     audit_path: Path = Path("data/audit.jsonl")
     checkpoint_path: Path = Path("data/checkpoints.sqlite")
     eval_cases_path: Path = Path("data/eval_cases.jsonl")
-    regressions_path: Path = Path("data/regressions.jsonl")
+    review_db_path: Path = Path("data/review_queue.sqlite")
     eval_report_path: Path = Path("data/eval_report.json")
 
     # Cost metric (USD per 1M tokens)
@@ -128,6 +145,9 @@ class Settings:
             else "https://api.openai.com/v1"
         )
         base_url = os.getenv("LLM_BASE_URL", "").strip() or default_base
+        parsed_base = urlsplit(base_url)
+        if is_gemini or parsed_base.hostname in _GOOGLE_API_HOSTS:
+            base_url = normalize_gemini_base_url(base_url)
         return cls(
             llm_provider=provider,
             llm_model=os.getenv("LLM_MODEL", "").strip() or default_model,
@@ -145,9 +165,7 @@ class Settings:
                 os.getenv("CHECKPOINT_PATH", str(data_dir / "checkpoints.sqlite"))
             ),
             eval_cases_path=Path(os.getenv("EVAL_CASES_PATH", str(data_dir / "eval_cases.jsonl"))),
-            regressions_path=Path(
-                os.getenv("REGRESSIONS_PATH", str(data_dir / "regressions.jsonl"))
-            ),
+            review_db_path=Path(os.getenv("REVIEW_DB_PATH", str(data_dir / "review_queue.sqlite"))),
             eval_report_path=Path(
                 os.getenv("EVAL_REPORT_PATH", str(data_dir / "eval_report.json"))
             ),
@@ -165,7 +183,7 @@ class Settings:
             self.audit_path.parent,
             self.checkpoint_path.parent,
             self.eval_cases_path.parent,
-            self.regressions_path.parent,
+            self.review_db_path.parent,
             self.eval_report_path.parent,
         ):
             path.mkdir(parents=True, exist_ok=True)

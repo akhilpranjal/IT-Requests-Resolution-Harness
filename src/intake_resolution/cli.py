@@ -3,7 +3,7 @@
 python -m intake_resolution.cli serve
 python -m intake_resolution.cli demo
 python -m intake_resolution.cli generate-dataset
-python -m intake_resolution.cli evals --promote-failures
+python -m intake_resolution.cli evals
 python -m intake_resolution.cli submit --text "..." --email ...
 python -m intake_resolution.cli resume --request-id ... --approve --role reviewer
 """
@@ -18,8 +18,7 @@ from pathlib import Path
 
 from .audit import AuditLog
 from .config import Settings
-from .evals.dataset import combine_cases, dataset_stats, generate_cases, load_cases, save_cases
-from .evals.regressions import RegressionStore
+from .evals.dataset import dataset_stats, generate_cases, save_cases
 from .evals.runner import (
     check_thresholds,
     print_summary,
@@ -29,6 +28,7 @@ from .evals.runner import (
 )
 from .graph import memory_checkpointer
 from .models import Action, ApprovalDecision, Role
+from .review import ReviewStore, load_evaluation_cases
 from .service import WorkflowOutcome, WorkflowService
 from .tools import DemoTools, build_registry
 
@@ -136,20 +136,18 @@ def _run_generate_dataset(args: argparse.Namespace) -> int:
 
 def _run_evals(args: argparse.Namespace) -> int:
     settings = _settings(args)
-    base_cases = load_cases(settings.eval_cases_path)
-    store = RegressionStore(settings.regressions_path)
-    regressions = store.load()
-    cases = combine_cases(base_cases, regressions)
+    reviewed_cases = (
+        ReviewStore(settings.review_db_path, settings).eval_cases()
+        if settings.review_db_path.exists()
+        else []
+    )
+    cases = load_evaluation_cases(settings)
     if args.limit:
         from .evals.runner import sample_cases
 
         cases = sample_cases(cases, args.limit)
-    print(f"Running {len(cases)} cases ({len(regressions)} regression cases included)...")
+    print(f"Running {len(cases)} cases ({len(reviewed_cases)} reviewed real requests included)...")
     report = run_evals(cases, settings)
-    if args.promote_failures:
-        promoted = store.promote(report["failures"])
-        report["regressions_promoted"] = promoted
-        print(f"Promoted {promoted} new regression case(s).")
     output = Path(args.out) if args.out else settings.eval_report_path
     write_report(report, output)
     print_summary(report)
@@ -352,7 +350,6 @@ def build_parser() -> argparse.ArgumentParser:
     evals = subparsers.add_parser("evals", help="Run the eval suite and write a report.")
     evals.add_argument("--limit", type=int, default=None)
     evals.add_argument("--out", default=None)
-    evals.add_argument("--promote-failures", action="store_true")
     evals.add_argument("--strict", action="store_true")
     evals.add_argument("--provider", choices=["mock", "openai"], default=None)
     evals.add_argument("--model", default=None)

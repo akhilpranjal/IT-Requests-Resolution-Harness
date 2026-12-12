@@ -322,7 +322,7 @@
               <div><strong>Permissions:</strong> tools check the role that approved the action.</div>
               <div><strong>Approval:</strong> a LangGraph interrupt pauses for reviewer/admin decisions.</div>
               <div><strong>Audit:</strong> every step is hash-chained and verifiable.</div>
-              <div><strong>Evals:</strong> failures can become permanent regression cases.</div>
+              <div><strong>Evals:</strong> runs measure behavior; they do not automatically change the agent.</div>
             </div>
           </div>
         </div>
@@ -355,10 +355,6 @@
             <p id="report-meta">Loading the latest report...</p>
           </div>
           <div class="row">
-            <label class="small muted" style="display:flex;align-items:center;gap:6px">
-              <input id="promote-failures" type="checkbox" style="width:auto">
-              Promote failures
-            </label>
             <button class="btn primary" id="run-evals-btn" onclick="runEvals()">Run evals</button>
           </div>
         </div>
@@ -815,7 +811,7 @@
         </div>
         <div class="card" style="margin-top:18px">
           <div class="card-head">
-            <div><h3>Failures become regression cases</h3><p>Check “Promote failures” and run the suite to append failures to <span class="mono">data/regressions.jsonl</span>. The next run includes them automatically.</p></div>
+            <div><h3>What to do with a failure</h3><p>A mismatch identifies a case to investigate; it does not change the agent or automatically add a duplicate case. Fix the underlying behavior, then rerun the suite. For an unseen real request, an authorized reviewer can correct it in the Streamlit Review tab and include that labeled example in future evals.</p></div>
             <span class="badge ${report.n_failures ? "amber" : "green"}">${report.n_failures} failures</span>
           </div>
           ${failures || `<div class="banner ok">No failures in this run.</div>`}
@@ -831,8 +827,7 @@
       button.disabled = true;
       button.innerHTML = `<span class="spinner"></span> Running`;
       try {
-        const promote = el("promote-failures").checked;
-        const report = await api(`/evals/run?promote_failures=${promote}`, { method: "POST" });
+        const report = await api("/evals/run", { method: "POST" });
         state.report = report;
         renderReport(report);
         toast(`Eval run complete: ${report.n_cases} cases, ${report.n_failures} failures.`);

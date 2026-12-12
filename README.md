@@ -4,7 +4,8 @@ A verified, human-in-the-loop agent workflow for IT service requests.
 
 The model reads a free-text request and proposes what to do. **Code decides whether it is
 allowed**, who must approve it, which tools the approver may use, and records every step in
-a tamper-evident audit log. Failures from the eval suite become permanent regression cases.
+a tamper-evident audit log. OIDC-authorized reviewers can label real requests and add
+verified examples to future evaluation runs.
 
 
 Hosted at: https://it-requests-resolution.streamlit.app/
@@ -20,7 +21,7 @@ safe enough to put in front of real users:
 | Permissions | Tools are scoped by role. Enforcement happens at the API boundary and again inside `ToolRegistry.execute`. |
 | Human approval | LangGraph `interrupt()` pauses high-risk requests. A reviewer approves, edits, or rejects via `Command(resume=...)`. |
 | Audit trail | Append-only JSONL, SHA-256 hash-chained with `prev_hash`. `verify()` detects edits and deletions. |
-| Failure-to-eval loop | Eval failures can be promoted into `data/regressions.jsonl` and are merged into every later run. |
+| Real-request evaluation | With the shared review queue enabled, OIDC-authorized reviewers can label observed requests; reviewed cases join future eval runs. |
 
 It runs with **no API key** by default. A deterministic mock provider produces realistic,
 deliberately imperfect extractions so tests and the committed eval baseline work offline.
@@ -56,8 +57,8 @@ The FastAPI UI has four tabs:
 ### Streamlit demo (public link)
 
 The repository also ships `streamlit_app.py`, a Streamlit front end for a public demo. It
-uses the same `WorkflowService`, policy engine, tools, audit log and eval report; only the
-presentation layer changes. Its tabs are **Requests**, **Quality**, **Audit**, and **Access**.
+uses the same `WorkflowService`, policy engine and tools. Its tabs are **Requests**,
+**Quality**, **Review**, **Audit**, and **Access**.
 
 ```bash
 pip install -e ".[ui]"
@@ -70,6 +71,19 @@ endpoints work the same way. If no key is configured, the app falls back to the
 deterministic engine so it still runs. Each session caps real-model requests and disables
 retries.
 
+The Review tab is disabled by default. To enable it, configure the `[review]` and `[auth]`
+sections in `.streamlit/secrets.toml` (the example file has placeholders), register the
+OIDC callback URL with your identity provider, and list reviewer email addresses in
+`review.reviewer_emails`. Only allowlisted, signed-in reviewers can see queued request
+text or add a corrected case. When enabled, submitted request text and email are written
+to the shared SQLite database at `review.database_path`. Choose a persistent, access-
+controlled location and configure retention before collecting real user data.
+
+Reviewed cases are included by subsequent `intake evals`, `POST /evals/run`, and the
+Review tab's eval button when they use the same `REVIEW_DB_PATH`. Use the Review tab's
+download button to export reviewed cases as JSONL. The app does not automatically label
+requests or promote eval failures.
+
 To deploy on **Streamlit Community Cloud**:
 
 1. Push the repository to GitHub (this repo is already public).
@@ -79,9 +93,10 @@ To deploy on **Streamlit Community Cloud**:
    Leave secrets empty for a deterministic-only demo.
 5. Deploy. The root `requirements.txt` installs `-e .` plus Streamlit.
 
-Each Streamlit session gets its own in-memory checkpointer and a temporary audit directory,
-so visitors never see each other's requests. The Metrics tab shows the committed eval report
-read-only; use the CLI to promote new regression cases.
+Each Streamlit session gets its own in-memory checkpointer and a temporary audit directory.
+The optional review queue is shared across sessions through SQLite. Streamlit Community
+Cloud's local filesystem is not a durable database; use a host with a persistent volume
+and set `REVIEW_DB_PATH` there if reviewed requests must survive restarts.
 
 ### Docker
 
@@ -201,31 +216,30 @@ Every event is a JSON line:
 `intake audit --verify` walks the chain and reports the first broken index if any event was
 edited, deleted, or replaced. The API exposes the same check at `GET /audit/verify`.
 
-### The failure-to-eval loop
+### Reviewing real requests for evaluation
 
 ```text
-eval run --> failure record --> RegressionStore.promote --> data/regressions.jsonl
-    ^                                                              |
-    +------------------ merged into the next eval run <------------+
+real request --> shared review queue --> human verifies/corrects labels
+                                           |
+                                           v
+                                    reviewed eval case
+                                           |
+              CLI / API / Review tab eval run includes this case
 ```
 
-`intake evals --promote-failures` appends each new failing case, with its gold extraction and
-expected policy decision, to the regression store. Regressions are deduplicated by
-`case_id`, so re-running the command is safe. The next run executes the real graph for every
-regression case, including the approval interrupt, and a deterministic eval oracle approves
-whatever the policy requires.
-
-The committed baseline includes 9 promoted regression cases. The mock heuristic is
-intentionally imperfect: ambiguous "other" requests get a low-confidence review, and a
-VPN-login phrasing is still classified as an identity issue. Those failures are visible,
-reproducible, and become tests instead of disappearing.
+This is an explicit human-labeling workflow, not an automatic online judge. A reviewer can
+mark a request reviewed without adding it, or correct its extracted fields and save it as an
+eval case. The expected policy decision is generated from the corrected fields using the
+deterministic policy engine. Only saved, human-reviewed cases are added to later runs.
+The existing synthetic baseline remains separate. Eval failures are reports; they are not
+automatically copied back into the dataset.
 
 ---
 
 ## Eval results
 
 Committed baseline: **120 synthetic labeled requests**, provider `mock / heuristic-v1`,
-seed `7`. Regenerate with `intake evals --promote-failures`.
+seed `7`. Run with `intake evals --strict`.
 
 | Metric | Value |
 | --- | ---: |
@@ -366,7 +380,7 @@ intake evals --strict  # CI gate: extraction/policy/routing >= 85%
 Project layout:
 
 ```text
-streamlit_app.py      Streamlit entry point for the public demo
+streamlit_app.py      Streamlit entry point, request review queue and OIDC gate
 requirements.txt      Streamlit Cloud install file (-e . plus Streamlit)
 .streamlit/
   config.toml         light theme and palette for the demo
@@ -379,18 +393,19 @@ src/intake_resolution/
   tools.py            role-scoped tool registry and demo implementations
   audit.py            append-only hash-chained audit log
   llm.py              MockProvider + OpenAI-compatible provider
+  review.py           Shared SQLite request queue and human-reviewed eval cases
   models.py           small model-facing schemas and domain types
   cli.py              serve, demo, evals, submit, resume, audit, tools
   static/index.html   self-contained FastAPI demo UI (no build step)
   evals/
     dataset.py        deterministic 120-case synthetic generator
     runner.py         real-graph eval execution and metrics
-    regressions.py    failure-to-regression promotion
 data/
   eval_cases.jsonl    committed labeled dataset
   eval_report.json    committed baseline report
-  regressions.jsonl   promoted failure cases
-tests/                102 offline tests
+runtime/
+  review_queue.sqlite shared, opt-in request review database (do not commit)
+tests/                offline tests
 ```
 
 ### Design choices

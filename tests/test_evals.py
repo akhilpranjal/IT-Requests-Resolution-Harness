@@ -5,8 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from intake_resolution.config import Settings
-from intake_resolution.evals.dataset import combine_cases, load_cases
-from intake_resolution.evals.regressions import RegressionStore
+from intake_resolution.evals.dataset import load_cases
 from intake_resolution.evals.runner import (
     check_thresholds,
     run_evals,
@@ -61,35 +60,3 @@ def test_eval_report_can_be_written_and_thresholds_checked(
         == []
     )
     assert check_thresholds(report, {"policy_decision_accuracy": 1.01})
-
-
-def test_regression_store_promotes_a_failure_once(settings: Settings) -> None:
-    case = load_cases(settings.eval_cases_path)[0]
-    failure = {
-        "case_id": "case-regression-1",
-        "failure_types": ["extraction"],
-        "request_text": case.request_text,
-        "requester_email": case.requester_email,
-        "tags": case.tags,
-        "gold": case.gold.model_dump(mode="json"),
-        "expected": case.expected.model_dump(mode="json"),
-    }
-    store = RegressionStore(settings.regressions_path)
-
-    assert store.promote([failure]) == 1
-    assert store.promote([failure]) == 0
-    assert store.count() == 1
-
-    promoted = store.load()[0]
-    assert promoted.case_id == "case-regression-1"
-    assert "Regression promoted" in (promoted.notes or "")
-
-
-def test_combine_cases_deduplicates_by_case_id(settings: Settings) -> None:
-    base = load_cases(settings.eval_cases_path)[:3]
-    promoted = base[0].model_copy(update={"notes": "regression override"})
-
-    combined = combine_cases(base, [promoted])
-
-    assert len(combined) == 3
-    assert combined[0].notes == "regression override"

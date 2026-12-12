@@ -22,6 +22,7 @@ def test_health_and_ui(service: WorkflowService) -> None:
     assert index.status_code == 200
     assert "Intake" in index.text
     assert "<script" in index.text
+    assert "promote_failures" not in index.text
 
 
 def test_submit_returns_202_when_approval_is_required(service: WorkflowService) -> None:
